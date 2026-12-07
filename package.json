@@ -4,7 +4,7 @@
     "description": "",
     "main": "index.js",
     "scripts": {
-        "test": "tsx --test tests/entities/Task.test.ts tests/entities/Employee.test.ts",
+        "test": "tsx --test src/test/Task.test.ts src/test/Employee.test.ts src/test/employee.service.test.ts",
         "dev": "tsx watch src/index.ts",
         "start": "node dist/index.js",
         "knex": "tsx ./node_modules/knex/bin/cli.js --knexfile ./src/databases/better-sqlite/knexConfig.ts",
@@ -15,9 +15,11 @@
     "type": "module",
     "dependencies": {
         "better-sqlite3": "^13.2.0",
+        "express": "^5.3.0",
         "knex": "^3.3.0"
     },
     "devDependencies": {
+        "@types/express": "^5.0.6",
         "@types/node": "^26.6.11",
         "ts-node": "^10.9.2",
         "tsx": "^4.23.15",

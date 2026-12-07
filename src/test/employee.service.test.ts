@@ -1,0 +1,167 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { Employee } from "../entities/Employee.js";
+import type {
+    CreateEmployeeDTO,
+    EmployeeRepository,
+} from "../repositories/EmployeeRepository.js";
+import { EmployeeService } from "../services/employee.service.js";
+import { ApiError } from "../utils/APIerror.js";
+
+const employee = new Employee("123", "Alex", "pharmacist", []);
+const validData: CreateEmployeeDTO = {
+    id: employee.id,
+    name: employee.name,
+    role: employee.role,
+};
+
+function createRepository(findByIdResult: Employee | null = employee) {
+    const calls = {
+        create: [] as CreateEmployeeDTO[],
+        findById: [] as string[],
+        findAll: 0,
+        delete: [] as string[],
+    };
+
+    const repository: EmployeeRepository = {
+        async create(data) {
+            calls.create.push(data);
+            return employee;
+        },
+        async findById(id) {
+            calls.findById.push(id);
+            return findByIdResult;
+        },
+        async findAll() {
+            calls.findAll++;
+            return [employee];
+        },
+        async delete(id) {
+            calls.delete.push(id);
+        },
+    };
+
+    return { repository, calls };
+}
+
+async function assertValidationError(
+    action: Promise<unknown>,
+    message: string,
+): Promise<void> {
+    await assert.rejects(action, (error: unknown) => {
+        assert.ok(error instanceof ApiError);
+        assert.equal(error.message, message);
+        assert.equal(error.type, "ValidationError");
+        assert.equal(error.statusCode, 400);
+        return true;
+    });
+}
+
+describe("EmployeeService", () => {
+    describe("create", () => {
+        it("delegates valid employee data to the repository", async () => {
+            const { repository, calls } = createRepository();
+            const service = new EmployeeService(repository);
+
+            assert.equal(await service.create(validData), employee);
+            assert.deepEqual(calls.create, [validData]);
+        });
+
+        const invalidInputs: Array<[string, CreateEmployeeDTO, string]> = [
+            [
+                "a blank name",
+                { ...validData, name: "   " },
+                "Employee name is required",
+            ],
+            [
+                "a blank role",
+                { ...validData, role: "   " },
+                "Employee role is required",
+            ],
+            [
+                "an empty ID",
+                { ...validData, id: "" },
+                "Employee ID must be an integer",
+            ],
+            [
+                "a non-integer ID",
+                { ...validData, id: "abc" },
+                "Employee ID must be an integer",
+            ],
+            [
+                "a fractional ID",
+                { ...validData, id: "1.5" },
+                "Employee ID must be an integer",
+            ],
+        ];
+
+        for (const [description, data, message] of invalidInputs) {
+            it(`rejects ${description}`, async () => {
+                const { repository, calls } = createRepository();
+                const service = new EmployeeService(repository);
+
+                await assertValidationError(service.create(data), message);
+                assert.equal(calls.create.length, 0);
+            });
+        }
+    });
+
+    describe("findById", () => {
+        it("returns the matching employee and delegates the ID", async () => {
+            const { repository, calls } = createRepository();
+            const service = new EmployeeService(repository);
+
+            assert.equal(await service.findById("123"), employee);
+            assert.deepEqual(calls.findById, ["123"]);
+        });
+
+        it("preserves a missing employee result", async () => {
+            const { repository } = createRepository(null);
+            const service = new EmployeeService(repository);
+
+            assert.equal(await service.findById("123"), null);
+        });
+
+        it("rejects an invalid ID without querying the repository", async () => {
+            const { repository, calls } = createRepository();
+            const service = new EmployeeService(repository);
+
+            await assertValidationError(
+                service.findById("not-an-integer"),
+                "Employee ID must be an integer",
+            );
+            assert.deepEqual(calls.findById, []);
+        });
+    });
+
+    describe("findAll", () => {
+        it("returns all employees from the repository", async () => {
+            const { repository, calls } = createRepository();
+            const service = new EmployeeService(repository);
+
+            assert.deepEqual(await service.findAll(), [employee]);
+            assert.equal(calls.findAll, 1);
+        });
+    });
+
+    describe("delete", () => {
+        it("delegates a valid ID to the repository", async () => {
+            const { repository, calls } = createRepository();
+            const service = new EmployeeService(repository);
+
+            await service.delete("123");
+            assert.deepEqual(calls.delete, ["123"]);
+        });
+
+        it("rejects an invalid ID without deleting", async () => {
+            const { repository, calls } = createRepository();
+            const service = new EmployeeService(repository);
+
+            await assertValidationError(
+                service.delete("1.5"),
+                "Employee ID must be an integer",
+            );
+            assert.deepEqual(calls.delete, []);
+        });
+    });
+});

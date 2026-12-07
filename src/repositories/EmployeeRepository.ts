@@ -3,6 +3,7 @@ import { Employee } from "../entities/Employee.js";
 export interface CreateEmployeeDTO {
     name: string;
     role: string;
+    id: string;
 }
 
 export interface EmployeeRepository {
@@ -23,17 +24,11 @@ export interface EmployeeRepository {
      */
     create(data: CreateEmployeeDTO): Promise<Employee>;
 
-    /**
-     * save employee data in database
-     * @param employee
-     */
-    save(employee: Employee): Promise<void>;
-
     //update() implements later
 
     /**
      * delete employee from database by id
      * @param id
      */
-    delete(id: string): Promise<void>;
+    delete(id: string): Promise<number>;
 }

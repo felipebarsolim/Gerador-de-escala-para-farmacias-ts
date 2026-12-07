@@ -1,0 +1,81 @@
+import type {
+    CreateEmployeeDTO,
+    EmployeeRepository,
+} from "../../../repositories/EmployeeRepository.js";
+import { Employee, type IDailySchedule } from "../../../entities/Employee.js";
+import connection from "../connection.js";
+
+interface EmployeeRow {
+    id: string;
+    name: string;
+    role: string;
+    weekly_schedule: string;
+    is_working: boolean | number;
+}
+
+function isDailySchedule(value: unknown): value is IDailySchedule {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "day" in value &&
+        typeof value.day === "number" &&
+        "entry" in value &&
+        typeof value.entry === "number" &&
+        "exit" in value &&
+        typeof value.exit === "number"
+    );
+}
+
+function parseWeeklySchedule(serialized: string): IDailySchedule[] {
+    const value: unknown = JSON.parse(serialized);
+    if (!Array.isArray(value) || !value.every(isDailySchedule)) {
+        throw new TypeError("Invalid employee weekly schedule in database");
+    }
+
+    return value;
+}
+
+export class KnexEmployeeRepository implements EmployeeRepository {
+    private readonly tableName = "employees";
+
+    private toDomain(row: EmployeeRow): Employee {
+        return new Employee(
+            row.id,
+            row.name,
+            row.role,
+            parseWeeklySchedule(row.weekly_schedule),
+            row.is_working === true || row.is_working === 1,
+        );
+    }
+
+    async findById(id: string): Promise<Employee | null> {
+        const row = await connection<EmployeeRow>(this.tableName)
+            .where({ id })
+            .first();
+
+        return row ? this.toDomain(row) : null;
+    }
+
+    async findAll(): Promise<Employee[]> {
+        const rows = await connection<EmployeeRow>(this.tableName).select();
+        return rows.map((row) => this.toDomain(row));
+    }
+
+    async create(data: CreateEmployeeDTO): Promise<Employee> {
+        await connection(this.tableName).insert({
+            id: data.id,
+            name: data.name,
+            role: data.role,
+            weekly_schedule: JSON.stringify([]),
+            is_working: false,
+        });
+
+        return new Employee(data.id, data.name, data.role);
+    }
+
+    async delete(id: string): Promise<number> {
+        return await connection(this.tableName).where({ id }).delete();
+    }
+}
+
+export const employeeRepository = new KnexEmployeeRepository();

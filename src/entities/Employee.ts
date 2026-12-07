@@ -29,7 +29,7 @@ export class Employee implements IEmployee {
         public readonly id: string,
         public name: string,
         public role: string,
-        public weeklySchedule: IDailySchedule[],
+        public weeklySchedule: IDailySchedule[] = [],
         public isWorking: boolean = false,
     ) {}
 
