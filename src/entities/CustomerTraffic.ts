@@ -1,5 +1,5 @@
 export interface ICustomerTraffic {
-    readonly id: string;
+    readonly id: number;
     dayOfWeek: number;
     hour: number;
     customerVolume: number;
@@ -9,15 +9,15 @@ export interface ICustomerTraffic {
 
 export class CustomerTraffic implements ICustomerTraffic {
     constructor(
-        public readonly id: string,
+        public readonly id: number,
         public dayOfWeek: number,
         public hour: number,
         public customerVolume: number,
     ) {}
 
-    public hasNoError(info: CustomerTraffic): boolean {
-        const isHourOk: boolean = info.hour >= 7 && info.hour <= 23;
-        const isVolumeOk: boolean = info.customerVolume >= 0;
+    public hasNoError(): boolean {
+        const isHourOk: boolean = this.hour >= 7 && this.hour <= 23;
+        const isVolumeOk: boolean = this.customerVolume >= 0;
 
         return isHourOk && isVolumeOk;
     }
