@@ -7,10 +7,23 @@ export async function up(knex: Knex): Promise<void> {
         table.string("role").notNullable();
         table.json("weekly_schedule").notNullable();
         table.boolean("is_working").notNullable().defaultTo(false);
-        table.timestamps();
+        table.timestamps(true, true);
+    });
+
+    await knex.schema.createTable("tasks", function (table) {
+        table.increments("id").primary().unique();
+        table.string("name").notNullable();
+        table.string("urgency").notNullable().checkPositive();
+        table.string("category").notNullable();
+        table.string("required_role").notNullable();
+        table.string("expected_duration").notNullable().checkPositive();
+        table.boolean("is_finished").notNullable().defaultTo(false);
+        table.boolean("on_going").notNullable().defaultTo(false);
+        table.timestamps(true, true);
     });
 }
 
 export async function down(knex: Knex): Promise<void> {
     await knex.schema.dropTableIfExists("employees");
+    await knex.schema.dropTableIfExists("tasks");
 }

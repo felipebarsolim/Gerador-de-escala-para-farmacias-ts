@@ -8,9 +8,9 @@ export type TaskUrgency = 1 | 2 | 3 | 4 | 5;
 export interface ITask {
     category: TaskCategory;
     urgency: TaskUrgency;
-    id: string;
+    id: number;
     name: string;
-    expectedDuration: number;
+    expectedDuration: string;
     requiredRole: string;
     isFinished: boolean;
     onGoing: boolean;
@@ -18,12 +18,12 @@ export interface ITask {
 
 export class Task implements ITask {
     constructor(
-        public id: string,
+        public id: number,
         public name: string,
+        public expectedDuration: string,
+        public requiredRole: string,
         public category: TaskCategory,
         public urgency: TaskUrgency,
-        public expectedDuration: number,
-        public requiredRole: string,
         public isFinished = false,
         public onGoing = false,
     ) {}

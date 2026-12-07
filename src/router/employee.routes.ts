@@ -1,10 +1,11 @@
 import { Router } from "express";
-import { employeeRepository } from "../databases/better-sqlite/employees/employee.repository.js";
+import { KnexEmployeeRepository } from "../databases/better-sqlite/repositories/employee.repository.js";
 import { EmployeeService } from "../services/employee.service.js";
 import { EmployeeController } from "../controllers/Employee.controller.js";
 
 const employeeRoutes = Router();
 
+const employeeRepository = new KnexEmployeeRepository();
 const employeeService = new EmployeeService(employeeRepository);
 const employeeController = new EmployeeController(employeeService);
 

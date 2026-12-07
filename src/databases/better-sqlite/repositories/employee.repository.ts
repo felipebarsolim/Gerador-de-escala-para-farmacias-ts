@@ -77,5 +77,3 @@ export class KnexEmployeeRepository implements EmployeeRepository {
         return await connection(this.tableName).where({ id }).delete();
     }
 }
-
-export const employeeRepository = new KnexEmployeeRepository();
