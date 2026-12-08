@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { Employee } from "../entities/Employee.js";
+import { Employee } from "../../entities/Employee.js";
 import type {
     CreateEmployeeDTO,
     EmployeeRepository,
-} from "../repositories/EmployeeRepository.js";
-import { EmployeeService } from "../services/employee.service.js";
-import { ApiError } from "../utils/APIerror.js";
+} from "../../repositories/EmployeeRepository.js";
+import { EmployeeService } from "../../services/employee.service.js";
+import { ApiError } from "../../utils/APIerror.js";
 
 const employee = new Employee("123", "Alex", "pharmacist", []);
 const validData: CreateEmployeeDTO = {
@@ -38,6 +38,7 @@ function createRepository(findByIdResult: Employee | null = employee) {
         },
         async delete(id) {
             calls.delete.push(id);
+            return 1;
         },
     };
 
@@ -115,11 +116,20 @@ describe("EmployeeService", () => {
             assert.deepEqual(calls.findById, ["123"]);
         });
 
-        it("preserves a missing employee result", async () => {
+        it("throws a not found error when the employee does not exist", async () => {
             const { repository } = createRepository(null);
             const service = new EmployeeService(repository);
 
-            assert.equal(await service.findById("123"), null);
+            await assert.rejects(
+                service.findById("123"),
+                (error: unknown) => {
+                    assert.ok(error instanceof ApiError);
+                    assert.equal(error.message, "Employee not found");
+                    assert.equal(error.type, "NotFound");
+                    assert.equal(error.statusCode, 404);
+                    return true;
+                },
+            );
         });
 
         it("rejects an invalid ID without querying the repository", async () => {

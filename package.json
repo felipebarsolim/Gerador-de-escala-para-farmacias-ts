@@ -4,7 +4,7 @@
     "description": "",
     "main": "index.js",
     "scripts": {
-        "test": "tsx --test src/test/Task.test.ts src/test/Employee.test.ts src/test/employee.service.test.ts",
+        "test": "tsx --test src/test/entities/Task.test.ts src/test/entities/Employee.test.ts src/test/services/Task.service.test.ts src/test/services/employee.service.test.ts src/test/services/customerTraffic.service.test.ts src/test/controllers/Task.controller.test.ts src/test/controllers/Employee.controller.test.ts src/test/controllers/CustomerTraffic.controller.test.ts src/test/controllers/WeeklySchedule.controller.test.ts",
         "dev": "tsx watch src/index.ts",
         "start": "node dist/index.js",
         "check-types": "npx tsc --noEmit",

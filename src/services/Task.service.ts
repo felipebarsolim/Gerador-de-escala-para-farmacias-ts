@@ -18,7 +18,8 @@ export class TaskService {
                 "ValidationError",
                 400,
             );
-        if (Number(task.expectedDuration) <= 0)
+        const expectedDuration = Number(task.expectedDuration);
+        if (!Number.isFinite(expectedDuration) || expectedDuration <= 0)
             throw new ApiError(
                 "Expected Duration must be a positive number",
                 "ValidationError",

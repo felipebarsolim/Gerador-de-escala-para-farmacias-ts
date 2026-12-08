@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { CreateWeeklyScheduleData } from "../../entities/WeeklySchedule.js";
+import { WeeklyScheduleController } from "../../controllers/WeeklySchedule.controller.js";
+import type { WeeklyScheduleService } from "../../services/WeeklySchedule.service.js";
+import { ApiError } from "../../utils/APIerror.js";
+import { createHttpMocks } from "../helpers/httpMocks.js";
+
+const validDay = {
+    id: 1,
+    dayOfWeek: 1,
+    timeSlot: [{ id: 1, hour: 8, employeeId: ["employee-01"] }],
+};
+const validSchedule = {
+    mounth: 12,
+    inicialDay: 1,
+    daysOfWeek: [validDay],
+};
+const validPayload = [validSchedule];
+
+function createService() {
+    const calls: CreateWeeklyScheduleData[][] = [];
+    const service = {
+        async create(data: CreateWeeklyScheduleData[]) {
+            calls.push(data);
+            return data;
+        },
+        async getAllData() {
+            return [];
+        },
+        async delete() {},
+    } as unknown as WeeklyScheduleService;
+
+    return { service, calls };
+}
+
+describe("WeeklyScheduleController", () => {
+    it("validates and creates a weekly schedule batch", async () => {
+        const { service, calls } = createService();
+        const controller = new WeeklyScheduleController(service);
+        const http = createHttpMocks(validPayload);
+
+        await controller.create(http.req, http.res, http.next);
+
+        assert.equal(calls.length, 1);
+        assert.deepEqual(calls[0], [
+            {
+                mounth: 12,
+                inicialDay: 1,
+                daysOfWeek: [validDay],
+            },
+        ]);
+        assert.equal(http.state.statusCode, 201);
+        assert.deepEqual(http.errors, []);
+    });
+
+    for (const [description, payload] of [
+        ["a non-array body", { mounth: 12 }],
+        ["an empty batch", []],
+        [
+            "an invalid weekday",
+            [
+                {
+                    ...validSchedule,
+                    daysOfWeek: [{ ...validDay, dayOfWeek: 7 }],
+                },
+            ],
+        ],
+        [
+            "an invalid employee ID list",
+            [
+                {
+                    ...validSchedule,
+                    daysOfWeek: [
+                        {
+                            ...validDay,
+                            timeSlot: [
+                                {
+                                    id: 1,
+                                    hour: 8,
+                                    employeeId: [123],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        ],
+    ] as const) {
+        it(`rejects ${description} before calling the service`, async () => {
+            const { service, calls } = createService();
+            const controller = new WeeklyScheduleController(service);
+            const http = createHttpMocks(payload);
+
+            await controller.create(http.req, http.res, http.next);
+
+            assert.equal(http.errors.length, 1);
+            assert.ok(http.errors[0] instanceof ApiError);
+            assert.equal((http.errors[0] as ApiError).statusCode, 400);
+            assert.deepEqual(calls, []);
+        });
+    }
+});

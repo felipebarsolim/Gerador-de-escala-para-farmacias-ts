@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import {
     Employee,
     type IDailySchedule,
-} from "../../src/entities/Employee.js";
+} from "../../entities/Employee.js";
 
 const dateAt = (hour: number, minute = 0): Date =>
     new Date(2026, 5, 15, hour, minute);

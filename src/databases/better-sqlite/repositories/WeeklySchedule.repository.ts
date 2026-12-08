@@ -1,0 +1,208 @@
+import {
+    IDayOfWeek,
+    WeeklySchedule,
+} from "../../../entities/WeeklySchedule.js";
+import type { CreateWeeklyScheduleData } from "../../../entities/WeeklySchedule.js";
+import type { IDailySchedule } from "../../../entities/Employee.js";
+import { WeeklyScheduleRepository } from "../../../repositories/WeeklySchedule.repository.js";
+import connection from "../connection.js";
+import { ApiError } from "../../../utils/APIerror.js";
+import type { Knex } from "knex";
+
+interface WeeklyScheduleRow {
+    id: number;
+    mounth: number;
+    inicial_day: number;
+    days_of_week: string | IDayOfWeek[];
+}
+
+function isTimeSlot(value: unknown): value is IDayOfWeek["timeSlot"][number] {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "id" in value &&
+        typeof value.id === "number" &&
+        "hour" in value &&
+        typeof value.hour === "number" &&
+        "employeeId" in value &&
+        Array.isArray(value.employeeId) &&
+        value.employeeId.every((id) => typeof id === "string")
+    );
+}
+
+function isDayOfWeek(value: unknown): value is IDayOfWeek {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "id" in value &&
+        typeof value.id === "number" &&
+        "dayOfWeek" in value &&
+        typeof value.dayOfWeek === "number" &&
+        "timeSlot" in value &&
+        Array.isArray(value.timeSlot) &&
+        value.timeSlot.every(isTimeSlot)
+    );
+}
+
+function parseDaysOfWeek(value: string | IDayOfWeek[]): IDayOfWeek[] {
+    const days: unknown = typeof value === "string" ? JSON.parse(value) : value;
+    if (!Array.isArray(days) || !days.every(isDayOfWeek)) {
+        throw new TypeError("Invalid weekly schedule in database");
+    }
+
+    return days;
+}
+
+export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
+    private readonly tableName = "weekly_schedule";
+
+    private toDomain(row: WeeklyScheduleRow): WeeklySchedule {
+        return new WeeklySchedule(
+            row.id,
+            row.mounth,
+            row.inicial_day,
+            parseDaysOfWeek(row.days_of_week),
+        );
+    }
+
+    private async sync(
+        transaction: Knex.Transaction,
+        employeeId: string[],
+        weeklyScheduleArray: CreateWeeklyScheduleData[],
+    ): Promise<boolean> {
+        const employeeIds = [...new Set(employeeId)];
+        if (employeeIds.length === 0) return true;
+
+        const requestedEmployees = new Set(employeeIds);
+        const hoursByEmployee = new Map<string, Map<number, Set<number>>>();
+
+        for (const weeklySchedule of weeklyScheduleArray) {
+            for (const day of weeklySchedule.daysOfWeek) {
+                for (const timeSlot of day.timeSlot) {
+                    for (const id of timeSlot.employeeId) {
+                        if (!requestedEmployees.has(id)) continue;
+
+                        let hoursByDay = hoursByEmployee.get(id);
+                        if (!hoursByDay) {
+                            hoursByDay = new Map();
+                            hoursByEmployee.set(id, hoursByDay);
+                        }
+
+                        let hours = hoursByDay.get(day.dayOfWeek);
+                        if (!hours) {
+                            hours = new Set();
+                            hoursByDay.set(day.dayOfWeek, hours);
+                        }
+                        hours.add(timeSlot.hour);
+                    }
+                }
+            }
+        }
+
+        const schedulesByEmployee = new Map<string, IDailySchedule[]>();
+        for (const id of employeeIds) {
+            const schedule: IDailySchedule[] = [];
+            const hoursByDay = hoursByEmployee.get(id);
+
+            if (hoursByDay) {
+                for (const [day, assignedHours] of hoursByDay) {
+                    const hours = [...assignedHours].sort(
+                        (first, second) => first - second,
+                    );
+                    const firstHour = hours[0];
+                    if (firstHour === undefined) continue;
+
+                    let entry = firstHour;
+                    let exit = entry + 1;
+                    for (const hour of hours.slice(1)) {
+                        if (hour === exit) {
+                            exit += 1;
+                            continue;
+                        }
+
+                        schedule.push({ day, entry, exit });
+                        entry = hour;
+                        exit = hour + 1;
+                    }
+                    schedule.push({ day, entry, exit });
+                }
+            }
+
+            schedulesByEmployee.set(
+                id,
+                schedule.sort(
+                    (first, second) =>
+                        first.day - second.day || first.entry - second.entry,
+                ),
+            );
+        }
+
+        const existingEmployees = await transaction("employees")
+            .select("id")
+            .whereIn("id", employeeIds);
+        if (existingEmployees.length !== employeeIds.length) return false;
+
+        for (const id of employeeIds) {
+            await transaction("employees")
+                .where({ id })
+                .update({
+                    weekly_schedule: JSON.stringify(
+                        schedulesByEmployee.get(id),
+                    ),
+                });
+        }
+
+        return true;
+    }
+
+    async create(
+        data: CreateWeeklyScheduleData[],
+    ): Promise<WeeklySchedule[]> {
+        const employeeIds = [
+            ...new Set(
+                data.flatMap((item) =>
+                    item.daysOfWeek.flatMap((day) =>
+                        day.timeSlot.flatMap((slot) => slot.employeeId),
+                    ),
+                ),
+            ),
+        ];
+
+        return connection.transaction(async (transaction) => {
+            const isSync = await this.sync(
+                transaction,
+                employeeIds,
+                data,
+            );
+            if (!isSync) {
+                throw new ApiError(
+                    "some employee id has wrong syntax or don´t exists",
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            const rows = await transaction<WeeklyScheduleRow>(
+                this.tableName,
+            )
+                .insert(
+                    data.map((item) => ({
+                        mounth: item.mounth,
+                        inicial_day: item.inicialDay,
+                        days_of_week: JSON.stringify(item.daysOfWeek),
+                    })),
+                )
+                .returning("*");
+
+            return rows.map((row) => this.toDomain(row));
+        });
+    }
+
+    async delete(id: number): Promise<number> {
+        return await connection(this.tableName).where("id", id).del();
+    }
+
+    async getAllData(): Promise<WeeklySchedule[]> {
+        return await connection(this.tableName).select("*");
+    }
+}
