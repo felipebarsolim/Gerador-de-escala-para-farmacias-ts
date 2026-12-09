@@ -1,4 +1,5 @@
 import { ServiceSchedule } from "../entities/ServiceSchedule.js";
+import type { Employee } from "../entities/Employee.js";
 import type { Task } from "../entities/Task.js";
 import {
     CustomerTrafficRepository,
@@ -8,6 +9,7 @@ import {
 import { EmployeeRepository } from "../repositories/EmployeeRepository.js";
 import { ServiceScheduleRepository } from "../repositories/ServiceScheduleRepository.js";
 import { TaskRepository } from "../repositories/TaskRepository.js";
+import { ApiError } from "../utils/APIerror.js";
 
 export class ServiceScheduleService {
     constructor(
@@ -17,9 +19,15 @@ export class ServiceScheduleService {
         private readonly serviceScheduleRepository: ServiceScheduleRepository,
     ) {}
 
-    private getHighestUrgencyPendingTask(tasks: Task[]): Task | undefined {
+    private getHighestUrgencyPendingTask(
+        tasks: Task[],
+        employee: Employee,
+    ): Task | undefined {
         return tasks
-            .filter((task) => !task.isFinished)
+            .filter(
+                (task) =>
+                    !task.isFinished && employee.canPerformRole(task.requiredRole),
+            )
             .sort((first, second) => second.urgency - first.urgency)[0];
     }
 
@@ -29,10 +37,35 @@ export class ServiceScheduleService {
         return newServiceSchedule;
     }
 
+    async getAllData(): Promise<ServiceSchedule[]> {
+        return await this.serviceScheduleRepository.getAllData();
+    }
+
+    async getByDate(day: number): Promise<ServiceSchedule> {
+        if (day < 0 && day > 31)
+            throw new ApiError(
+                "Day not be greater than 31 and must to be a positive integer",
+                "ValidationError",
+                400,
+            );
+        return await this.serviceScheduleRepository.getByDate(day);
+    }
+
+    async getById(id: number): Promise<ServiceSchedule> {
+        return this.serviceScheduleRepository.getById(id);
+    }
+
+    async delete(id: number): Promise<void> {
+        const affectedLine = await this.serviceScheduleRepository.delete(id);
+        if (affectedLine <= 0)
+            throw new ApiError("Id not found", "ValidationError", 404);
+        return;
+    }
+
     async create(
         inicialDay: inicialDayDTO,
         finalDay: finalDayDTO,
-    ): Promise<void> {
+    ): Promise<ServiceSchedule[]> {
         const [employees, tasks, customerTraffic] = await Promise.all([
             this.employeeRepository.findAll(),
             this.taskRepository.findAll(),
@@ -74,15 +107,24 @@ export class ServiceScheduleService {
 
                 if (isPeakHour) continue;
 
-                for (const employee of employees) {
-                    if (!employee.isAvailableAt(currentTime)) continue;
-                    if (employee.isWorking) continue;
+                const availableEmployees = employees.filter(
+                    (employee) =>
+                        !employee.isWorking &&
+                        employee.isAvailableAt(currentTime),
+                );
+                if (availableEmployees.length < 3) continue;
 
-                    const task =
-                        this.getHighestUrgencyPendingTask(pendingTasks);
-                    if (!task || !employee.canPerformRole(task.requiredRole)) {
-                        continue;
-                    }
+                for (const employee of availableEmployees) {
+                    const availableCount = availableEmployees.filter(
+                        (availableEmployee) => !availableEmployee.isWorking,
+                    ).length;
+                    if (availableCount < 3) break;
+
+                    const task = this.getHighestUrgencyPendingTask(
+                        pendingTasks,
+                        employee,
+                    );
+                    if (!task) continue;
 
                     dailySchedule.service.push({
                         id: task.id,
@@ -102,6 +144,6 @@ export class ServiceScheduleService {
 
             schedules.push(dailySchedule);
         }
-        this.serviceScheduleRepository.save(schedules);
+        return await this.serviceScheduleRepository.save(schedules);
     }
 }

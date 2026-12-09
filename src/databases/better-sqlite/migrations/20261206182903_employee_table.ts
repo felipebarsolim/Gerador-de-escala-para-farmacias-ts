@@ -24,9 +24,9 @@ export async function up(knex: Knex): Promise<void> {
 
     await knex.schema.createTable("customer_traffic", function (table) {
         table.increments("id").notNullable().primary().unique();
-        table.integer("day_of_week").notNullable().checkPositive();
-        table.integer("hour").notNullable().checkPositive();
-        table.integer("customer_volume").notNullable().checkPositive();
+        table.integer("day_of_week").notNullable();
+        table.integer("hour").notNullable();
+        table.integer("customer_volume").notNullable();
         table.timestamps(true, true);
     });
 }

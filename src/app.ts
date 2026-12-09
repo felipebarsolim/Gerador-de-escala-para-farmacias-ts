@@ -5,6 +5,7 @@ import employeeRoutes from "./router/employee.routes.js";
 import taskRouter from "./router/task.routes.js";
 import customerTrafficRouter from "./router/customerTraffic.routes.js";
 import weeklyScheduleRouter from "./router/weeklySchedule.routes.js";
+import serviceScheduleRouter from "./router/serviceSchedule.routes.js";
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.use("/api", employeeRoutes);
 app.use("/api", taskRouter);
 app.use("/api", customerTrafficRouter);
 app.use("/api", weeklyScheduleRouter);
+app.use("/api", serviceScheduleRouter);
 app.use((req, _res, next) => {
     next(
         new ApiError(
