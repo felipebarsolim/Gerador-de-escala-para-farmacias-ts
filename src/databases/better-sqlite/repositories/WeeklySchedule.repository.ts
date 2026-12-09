@@ -73,7 +73,6 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         if (employeeId.length === 0) return false;
 
         const employeeIds = [...new Set(employeeId)];
-        if (employeeIds.length === 0) return true;
 
         const requestedEmployees = new Set(employeeIds);
         const hoursByEmployee = new Map<string, Map<number, Set<number>>>();
