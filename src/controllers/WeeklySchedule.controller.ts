@@ -43,8 +43,8 @@ function parseTimeSlot(value: unknown, path: string): ITimeSlot {
     if (!isIntegerInRange(id, 1, Number.MAX_SAFE_INTEGER)) {
         return invalidPayload(`${path}.id must be a positive integer`);
     }
-    if (!isIntegerInRange(hour, 0, 23)) {
-        return invalidPayload(`${path}.hour must be an integer from 0 to 23`);
+    if (!isIntegerInRange(hour, 7, 23)) {
+        return invalidPayload(`${path}.hour must be an integer from 7 to 23`);
     }
     if (!Array.isArray(employeeId) || !employeeId.every(isEmployeeId)) {
         return invalidPayload(

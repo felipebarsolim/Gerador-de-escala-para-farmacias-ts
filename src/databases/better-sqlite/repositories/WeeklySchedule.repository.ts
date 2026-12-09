@@ -70,6 +70,8 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         employeeId: string[],
         weeklyScheduleArray: CreateWeeklyScheduleData[],
     ): Promise<boolean> {
+        if (employeeId.length === 0) return false;
+
         const employeeIds = [...new Set(employeeId)];
         if (employeeIds.length === 0) return true;
 
@@ -155,9 +157,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         return true;
     }
 
-    async create(
-        data: CreateWeeklyScheduleData[],
-    ): Promise<WeeklySchedule[]> {
+    async create(data: CreateWeeklyScheduleData[]): Promise<WeeklySchedule[]> {
         const employeeIds = [
             ...new Set(
                 data.flatMap((item) =>
@@ -169,11 +169,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         ];
 
         return connection.transaction(async (transaction) => {
-            const isSync = await this.sync(
-                transaction,
-                employeeIds,
-                data,
-            );
+            const isSync = await this.sync(transaction, employeeIds, data);
             if (!isSync) {
                 throw new ApiError(
                     "some employee id has wrong syntax or don´t exists",
@@ -182,9 +178,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                 );
             }
 
-            const rows = await transaction<WeeklyScheduleRow>(
-                this.tableName,
-            )
+            const rows = await transaction<WeeklyScheduleRow>(this.tableName)
                 .insert(
                     data.map((item) => ({
                         mounth: item.mounth,
@@ -203,6 +197,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
     }
 
     async getAllData(): Promise<WeeklySchedule[]> {
-        return await connection(this.tableName).select("*");
+        const rows = await connection(this.tableName).select("*");
+        return rows.map((row) => this.toDomain(row));
     }
 }
