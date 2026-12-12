@@ -161,10 +161,10 @@ export class ServiceScheduleController {
     ): Promise<void> {
         try {
             const day = parseIntegerParam(
-                req.params.id,
+                req.params.day,
                 "day",
                 0,
-                Number.MAX_SAFE_INTEGER,
+                6,
             );
             await this.serviceScheduleService.deleteByDay(day);
             res.status(200).json();

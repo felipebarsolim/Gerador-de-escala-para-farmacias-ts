@@ -38,7 +38,7 @@ serviceScheduleRouter.post("/service-schedule", (req, res, next) =>
 serviceScheduleRouter.delete("/service-schedule/:id", (req, res, next) =>
     serviceScheduleController.delete(req, res, next),
 );
-serviceScheduleRouter.delete("/service-schedule/:day", (req, res, next) =>
+serviceScheduleRouter.delete("/service-schedule/day/:day", (req, res, next) =>
     serviceScheduleController.deleteByDay(req, res, next),
 );
 

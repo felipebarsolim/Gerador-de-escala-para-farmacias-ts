@@ -51,6 +51,9 @@ function createService(
             savedSchedules.push(schedules);
             return schedules;
         },
+        async deleteByDay() {
+            return 0;
+        },
     } as ServiceScheduleRepository;
     const service = new ServiceScheduleService(
         employeeRepository,
