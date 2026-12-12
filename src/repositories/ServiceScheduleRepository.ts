@@ -11,7 +11,11 @@ export interface ServiceScheduleRepository {
     getAllData(): Promise<ServiceSchedule[]>;
     getByDate(day: number): Promise<ServiceSchedule>;
     getById(id: number): Promise<ServiceSchedule>;
-    save(serviceSchedule: ServiceSchedule[]): Promise<ServiceSchedule[]>;
+    save(
+        serviceSchedule: ServiceSchedule[],
+        inicialDay: number,
+        finalDay: number,
+    ): Promise<ServiceSchedule[]>;
     delete(id: number): Promise<number>;
     deleteByDay(day: number): Promise<number>;
 }

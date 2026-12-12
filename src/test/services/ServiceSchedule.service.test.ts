@@ -16,6 +16,7 @@ function createService(
     traffic: CustomerTraffic[] = [],
 ) {
     const savedSchedules: ServiceSchedule[][] = [];
+    const savedRanges: Array<[number, number]> = [];
     const employeeRepository = {
         async findAll() {
             return employees;
@@ -47,12 +48,14 @@ function createService(
         },
     } as CustomerTrafficRepository;
     const serviceScheduleRepository = {
-        async save(schedules: ServiceSchedule[]) {
+        async save(
+            schedules: ServiceSchedule[],
+            inicialDay: number,
+            finalDay: number,
+        ) {
             savedSchedules.push(schedules);
+            savedRanges.push([inicialDay, finalDay]);
             return schedules;
-        },
-        async deleteByDay() {
-            return 0;
         },
     } as ServiceScheduleRepository;
     const service = new ServiceScheduleService(
@@ -62,12 +65,12 @@ function createService(
         serviceScheduleRepository,
     );
 
-    return { service, savedSchedules };
+    return { service, savedSchedules, savedRanges };
 }
 
 describe("ServiceScheduleService", () => {
     it("releases employees after task duration and skips peak hours", async () => {
-        const employees = ["1", "2", "3"].map(
+        const employees = ["1", "2", "3", "4"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [
                     { day: 1, entry: 7, exit: 11 },
@@ -98,6 +101,48 @@ describe("ServiceScheduleService", () => {
         assert.ok(employees.every((employee) => !employee.isWorking));
     });
 
+    it("saves a schedule once for the complete requested day range", async () => {
+        const employees = ["1", "2", "3", "4"].map(
+            (id) =>
+                new Employee(id, `Employee ${id}`, "attendant", [
+                    { day: 1, entry: 7, exit: 11 },
+                    { day: 2, entry: 7, exit: 11 },
+                    { day: 3, entry: 7, exit: 11 },
+                ]),
+        );
+        const { service, savedSchedules, savedRanges } = createService(
+            employees,
+            [],
+        );
+
+        await service.create(1, 3);
+
+        assert.deepEqual(savedRanges, [[1, 3]]);
+        assert.equal(savedSchedules.length, 1);
+        assert.deepEqual(
+            savedSchedules[0]?.map((schedule) => schedule.day),
+            [1, 2, 3],
+        );
+    });
+
+    it("does not assign tasks when exactly three employees are available", async () => {
+        const employees = ["1", "2", "3"].map(
+            (id) =>
+                new Employee(id, `Employee ${id}`, "attendant", [
+                    { day: 1, entry: 7, exit: 11 },
+                ]),
+        );
+        const tasks = [
+            new Task(1, "Task one", "1", "attendant", "execução", 5),
+        ];
+        const { service, savedSchedules } = createService(employees, tasks);
+
+        await service.create(1, 1);
+
+        assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
+        assert.ok(employees.every((employee) => !employee.isWorking));
+    });
+
     it("does not assign tasks when fewer than three employees are available", async () => {
         const employees = ["1", "2"].map(
             (id) =>
@@ -117,7 +162,7 @@ describe("ServiceScheduleService", () => {
     });
 
     it("assigns the most urgent task the employee is qualified to perform", async () => {
-        const employees = ["1", "2", "3"].map(
+        const employees = ["1", "2", "3", "4"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [
                     { day: 1, entry: 7, exit: 11 },

@@ -49,7 +49,11 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
         );
     }
 
-    async save(serviceSchedule: ServiceSchedule[]): Promise<ServiceSchedule[]> {
+    async save(
+        serviceSchedule: ServiceSchedule[],
+        incialDay: number,
+        finalDay: number,
+    ): Promise<ServiceSchedule[]> {
         if (!Array.isArray(serviceSchedule) || serviceSchedule.length === 0) {
             throw new ApiError(
                 "Service schedule must be a non-empty array",
@@ -58,16 +62,21 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
             );
         }
 
-        const rows = await connection<ServiceScheduleRow>(this.tableName)
-            .insert(
-                serviceSchedule.map((schedule) => ({
-                    day: schedule.day,
-                    service: JSON.stringify(schedule.service),
-                })),
-            )
-            .returning("*");
+        return connection.transaction(async (trx) => {
+            await trx(this.tableName)
+                .whereBetween("day", [incialDay, finalDay])
+                .del();
+            const rows = await connection<ServiceScheduleRow>(this.tableName)
+                .insert(
+                    serviceSchedule.map((schedule) => ({
+                        day: schedule.day,
+                        service: JSON.stringify(schedule.service),
+                    })),
+                )
+                .returning("*");
 
-        return rows.map((row) => this.toDomain(row));
+            return rows.map((row) => this.toDomain(row));
+        });
     }
 
     async getAllData(): Promise<ServiceSchedule[]> {

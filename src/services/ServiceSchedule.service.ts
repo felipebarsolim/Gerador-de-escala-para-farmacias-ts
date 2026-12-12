@@ -32,9 +32,16 @@ export class ServiceScheduleService {
             .sort((first, second) => second.urgency - first.urgency)[0];
     }
 
-    async save(serviceSchedule: ServiceSchedule[]): Promise<ServiceSchedule[]> {
-        const newServiceSchedule =
-            await this.serviceScheduleRepository.save(serviceSchedule);
+    async save(
+        serviceSchedule: ServiceSchedule[],
+        incialDay: number,
+        finalDay: number,
+    ): Promise<ServiceSchedule[]> {
+        const newServiceSchedule = await this.serviceScheduleRepository.save(
+            serviceSchedule,
+            incialDay,
+            finalDay,
+        );
         return newServiceSchedule;
     }
 
@@ -45,7 +52,7 @@ export class ServiceScheduleService {
     async getByDate(day: number): Promise<ServiceSchedule> {
         if (!Number.isInteger(day) || day < 0 || day > 6)
             throw new ApiError(
-                "Day not be greater than 31 and must to be a positive integer",
+                "Day not be greater than 6 and must to be a positive integer",
                 "ValidationError",
                 400,
             );
@@ -164,7 +171,10 @@ export class ServiceScheduleService {
 
             schedules.push(dailySchedule);
         }
-        await this.serviceScheduleRepository.deleteByDay(inicialDay);
-        return await this.serviceScheduleRepository.save(schedules);
+        return await this.serviceScheduleRepository.save(
+            schedules,
+            inicialDay,
+            finalDay,
+        );
     }
 }
