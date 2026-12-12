@@ -66,7 +66,7 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
             await trx(this.tableName)
                 .whereBetween("day", [incialDay, finalDay])
                 .del();
-            const rows = await connection<ServiceScheduleRow>(this.tableName)
+            const rows = await trx(this.tableName)
                 .insert(
                     serviceSchedule.map((schedule) => ({
                         day: schedule.day,
