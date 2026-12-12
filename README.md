@@ -52,6 +52,10 @@ src/
 └── utils/
 ```
 
+### Error Handling
+
+the project implements an error handling at every request's middlware. If controller catchs an error, the system makes an instance of `APIerror class` and throw it. The error travels to error handling middlware, where it'll
+
 ## API Routes
 
 ### Employees
@@ -100,3 +104,93 @@ src/
 | `POST`   | `/api/service-schedule`          | Create a service schedule                      |
 | `DELETE` | `/api/service-schedule/:id`      | Delete a service schedule by ID                |
 | `DELETE` | `/api/service-schedule/day/:day` | Delete the service schedule for a specific day |
+
+## Error Handling
+
+The API uses a central error handler in `src/middlewares/errorHandler.ts`. Controllers and services pass errors to Express by calling `next(error)`. The handler then converts the error into a JSON response with the appropriate HTTP status code.
+
+### Error response format
+
+Operational API errors contain three fields:
+
+```json
+{
+  "status": "Error",
+  "type": "ValidationError",
+  "message": "Invalid param 'id' in URL"
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `status` | Indicates whether the request failed |
+| `type` | Identifies the category of the error |
+| `message` | Provides a readable description of the problem |
+
+The API error type is implemented in `src/utils/APIerror.ts`. It accepts a message, an error type, an HTTP status code, and an optional `isOperational` flag.
+
+### Validation error
+
+This response is returned when a request parameter or request body has an invalid value:
+
+```json
+{
+  "status": "Error",
+  "type": "ValidationError",
+  "message": "id must be an integer"
+}
+```
+
+Typical status codes include `400 Bad Request`.
+
+### Not-found error
+
+This response is returned when a resource or route does not exist:
+
+```json
+{
+  "status": "Error",
+  "type": "NotFound",
+  "message": "Employee not found"
+}
+```
+
+An unknown route uses the `NotFoundError` type:
+
+```json
+{
+  "status": "Error",
+  "type": "NotFoundError",
+  "message": "Route GET /api/unknown not found"
+}
+```
+
+These responses normally use the `404 Not Found` status code.
+
+### Malformed JSON error
+
+This response is returned when the request body contains invalid JSON:
+
+```json
+{
+  "status": "error",
+  "type": "InvalidJsonError",
+  "message": "Malformed JSON payload"
+}
+```
+
+The status code is `400 Bad Request`.
+
+### Internal server error
+
+Unexpected errors that are not instances of `ApiError` or `SyntaxError` are logged and returned as a generic internal server error:
+
+```json
+{
+  "status": "error",
+  "type": "InternalServerError",
+  "message": "Internal Server Error"
+}
+```
+
+The status code is `500 Internal Server Error`. Internal details are not exposed in the JSON response.
