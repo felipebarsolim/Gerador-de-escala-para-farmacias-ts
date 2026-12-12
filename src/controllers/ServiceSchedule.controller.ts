@@ -153,4 +153,23 @@ export class ServiceScheduleController {
             next(err);
         }
     }
+
+    async deleteByDay(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const day = parseIntegerParam(
+                req.params.id,
+                "day",
+                0,
+                Number.MAX_SAFE_INTEGER,
+            );
+            await this.serviceScheduleService.deleteByDay(day);
+            res.status(200).json();
+        } catch (err) {
+            next(err);
+        }
+    }
 }

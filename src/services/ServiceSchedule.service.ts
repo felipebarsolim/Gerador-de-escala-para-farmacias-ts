@@ -26,7 +26,8 @@ export class ServiceScheduleService {
         return tasks
             .filter(
                 (task) =>
-                    !task.isFinished && employee.canPerformRole(task.requiredRole),
+                    !task.isFinished &&
+                    employee.canPerformRole(task.requiredRole),
             )
             .sort((first, second) => second.urgency - first.urgency)[0];
     }
@@ -42,7 +43,7 @@ export class ServiceScheduleService {
     }
 
     async getByDate(day: number): Promise<ServiceSchedule> {
-        if (day < 0 && day > 31)
+        if (!Number.isInteger(day) || day < 0 || day > 6)
             throw new ApiError(
                 "Day not be greater than 31 and must to be a positive integer",
                 "ValidationError",
@@ -59,6 +60,18 @@ export class ServiceScheduleService {
         const affectedLine = await this.serviceScheduleRepository.delete(id);
         if (affectedLine <= 0)
             throw new ApiError("Id not found", "ValidationError", 404);
+        return;
+    }
+
+    async deleteByDay(day: number): Promise<void> {
+        const affectedLines =
+            await this.serviceScheduleRepository.deleteByDay(day);
+        if (affectedLines <= 0)
+            throw new ApiError(
+                "there is not data in this date",
+                "ValidationError",
+                404,
+            );
         return;
     }
 
@@ -107,18 +120,24 @@ export class ServiceScheduleService {
 
                 if (isPeakHour) continue;
 
+                const MIN_FREE_EMPLOYEE = 3;
+
                 const availableEmployees = employees.filter(
                     (employee) =>
                         !employee.isWorking &&
                         employee.isAvailableAt(currentTime),
                 );
-                if (availableEmployees.length < 3) continue;
+
+                const assignableCount = Math.max(
+                    0,
+                    availableEmployees.length - MIN_FREE_EMPLOYEE,
+                );
+                let assignedThisHour = 0;
+
+                if (availableEmployees.length <= 3) continue;
 
                 for (const employee of availableEmployees) {
-                    const availableCount = availableEmployees.filter(
-                        (availableEmployee) => !availableEmployee.isWorking,
-                    ).length;
-                    if (availableCount < 3) break;
+                    if (assignedThisHour >= assignableCount) break;
 
                     const task = this.getHighestUrgencyPendingTask(
                         pendingTasks,
@@ -139,11 +158,13 @@ export class ServiceScheduleService {
                             Number(task.expectedDuration) * 60 * 60 * 1000,
                     );
                     pendingTasks.splice(pendingTasks.indexOf(task), 1);
+                    assignedThisHour++;
                 }
             }
 
             schedules.push(dailySchedule);
         }
+        await this.serviceScheduleRepository.deleteByDay(inicialDay);
         return await this.serviceScheduleRepository.save(schedules);
     }
 }

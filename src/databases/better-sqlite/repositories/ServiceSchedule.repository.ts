@@ -28,9 +28,7 @@ function isService(value: unknown): value is IServices {
     );
 }
 
-export class KnexServiceScheduleRepository
-    implements ServiceScheduleRepository
-{
+export class KnexServiceScheduleRepository implements ServiceScheduleRepository {
     private readonly tableName = "service_schedule";
 
     private parseServices(value: string | IServices[]): IServices[] {
@@ -73,9 +71,9 @@ export class KnexServiceScheduleRepository
     }
 
     async getAllData(): Promise<ServiceSchedule[]> {
-        const rows = await connection<ServiceScheduleRow>(this.tableName).select(
-            "*",
-        );
+        const rows = await connection<ServiceScheduleRow>(
+            this.tableName,
+        ).select("*");
         return rows.map((row) => this.toDomain(row));
     }
 
@@ -84,11 +82,7 @@ export class KnexServiceScheduleRepository
             .where({ id })
             .first();
         if (!row) {
-            throw new ApiError(
-                "Service schedule not found",
-                "NotFound",
-                404,
-            );
+            throw new ApiError("Service schedule not found", "NotFound", 404);
         }
 
         return this.toDomain(row);
@@ -99,11 +93,7 @@ export class KnexServiceScheduleRepository
             .where({ day })
             .first();
         if (!row) {
-            throw new ApiError(
-                "Service schedule not found",
-                "NotFound",
-                404,
-            );
+            throw new ApiError("Service schedule not found", "NotFound", 404);
         }
 
         return this.toDomain(row);
@@ -111,5 +101,9 @@ export class KnexServiceScheduleRepository
 
     async delete(id: number): Promise<number> {
         return connection(this.tableName).where({ id }).del();
+    }
+
+    async deleteByDay(day: number): Promise<number> {
+        return await connection(this.tableName).where("day", day).del();
     }
 }
