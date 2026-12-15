@@ -8,8 +8,6 @@ export default tseslint.config(
     ...tseslint.configs.recommended,
     {
         rules: {
-            //today is warning, not an error: this sections is small and
-            // the check is PR to born.
             "@typescript-eslint/no-explicit-any": "warn",
             "@typescript-eslint/no-unused-vars": [
                 "warn",

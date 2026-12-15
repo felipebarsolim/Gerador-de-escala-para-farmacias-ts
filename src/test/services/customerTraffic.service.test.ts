@@ -49,8 +49,8 @@ function createRepository(
             calls.findById.push(id);
             return options.byId === undefined ? traffic : options.byId;
         },
-        async findBetweenDates(inicialDay, finalDay) {
-            calls.findBetweenDates.push([inicialDay, finalDay]);
+        async findBetweenDates(startDay, finalDay) {
+            calls.findBetweenDates.push([startDay, finalDay]);
             return options.betweenDays === undefined
                 ? [traffic, otherTraffic]
                 : options.betweenDays;

@@ -5,7 +5,7 @@ import { CustomerTrafficController } from "../../controllers/CustomerTraffic.con
 import type {
     CustomerTrafficDTO,
     finalDayDTO,
-    inicialDayDTO,
+    startDayDTO,
 } from "../../repositories/CustomerTrafficRepository.js";
 import type { CustomerTrafficService } from "../../services/customerTraffic.service.js";
 import { ApiError } from "../../utils/APIerror.js";
@@ -25,7 +25,7 @@ function createService(options: { rangeError?: Error } = {}) {
         findAll: 0,
         findById: [] as number[],
         findByHour: [] as number[],
-        findBetweenDates: [] as Array<[inicialDayDTO, finalDayDTO]>,
+        findBetweenDates: [] as Array<[startDayDTO, finalDayDTO]>,
     };
     const service = {
         async create(data: CustomerTrafficDTO[]) {
@@ -47,11 +47,8 @@ function createService(options: { rangeError?: Error } = {}) {
             calls.findByHour.push(hour);
             return [traffic, otherTraffic];
         },
-        async findBetweenDates(
-            inicialDay: inicialDayDTO,
-            finalDay: finalDayDTO,
-        ) {
-            calls.findBetweenDates.push([inicialDay, finalDay]);
+        async findBetweenDates(startDay: startDayDTO, finalDay: finalDayDTO) {
+            calls.findBetweenDates.push([startDay, finalDay]);
             if (options.rangeError) throw options.rangeError;
             return [traffic, otherTraffic];
         },
@@ -175,7 +172,7 @@ describe("CustomerTrafficController", () => {
         const { service, calls } = createService();
         const controller = new CustomerTrafficController(service);
         const http = createHttpMocks(undefined, {
-            inicialDay: "1",
+            startDay: "1",
             finalDay: "3",
         });
 
@@ -190,7 +187,7 @@ describe("CustomerTrafficController", () => {
         const { service, calls } = createService();
         const controller = new CustomerTrafficController(service);
         const http = createHttpMocks(undefined, {
-            inicialDay: "0",
+            startDay: "0",
             finalDay: "7",
         });
 
@@ -206,7 +203,7 @@ describe("CustomerTrafficController", () => {
         const { service } = createService({ rangeError: error });
         const controller = new CustomerTrafficController(service);
         const http = createHttpMocks(undefined, {
-            inicialDay: "1",
+            startDay: "1",
             finalDay: "3",
         });
 

@@ -1,8 +1,8 @@
 import { ServiceSchedule } from "../entities/ServiceSchedule.js";
-import { finalDayDTO, inicialDayDTO } from "./CustomerTrafficRepository.js";
+import { finalDayDTO, startDayDTO } from "./CustomerTrafficRepository.js";
 
 export interface CreateServiceScheduleDTO {
-    incialDay: inicialDayDTO;
+    startDay: startDayDTO;
     finalDay: finalDayDTO;
     nss: number;
 }
@@ -13,7 +13,7 @@ export interface ServiceScheduleRepository {
     getById(id: number): Promise<ServiceSchedule>;
     save(
         serviceSchedule: ServiceSchedule[],
-        inicialDay: number,
+        startDay: number,
         finalDay: number,
     ): Promise<ServiceSchedule[]>;
     delete(id: number): Promise<number>;

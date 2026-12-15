@@ -50,11 +50,11 @@ function createService(
     const serviceScheduleRepository = {
         async save(
             schedules: ServiceSchedule[],
-            inicialDay: number,
+            startDay: number,
             finalDay: number,
         ) {
             savedSchedules.push(schedules);
-            savedRanges.push([inicialDay, finalDay]);
+            savedRanges.push([startDay, finalDay]);
             return schedules;
         },
     } as ServiceScheduleRepository;

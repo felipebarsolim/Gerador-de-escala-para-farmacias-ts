@@ -78,7 +78,7 @@ src/
 | `POST`   | `/api/customer-traffic`                            | Create a customer traffic record    |
 | `GET`    | `/api/customer-traffic`                            | List all customer traffic records   |
 | `GET`    | `/api/customer-traffic/hour/:hour`                 | Get records for a specific hour     |
-| `GET`    | `/api/customer-traffic/days/:inicialDay/:finalDay` | Get records between two days        |
+| `GET`    | `/api/customer-traffic/days/:startDay/:finalDay`   | Get records between two days        |
 | `GET`    | `/api/customer-traffic/:id`                        | Get a customer traffic record by ID |
 | `DELETE` | `/api/customer-traffic/:id`                        | Delete a customer traffic record    |
 

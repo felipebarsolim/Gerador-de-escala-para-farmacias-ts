@@ -4,7 +4,7 @@ import type { Task } from "../entities/Task.js";
 import {
     CustomerTrafficRepository,
     finalDayDTO,
-    inicialDayDTO,
+    startDayDTO,
 } from "../repositories/CustomerTrafficRepository.js";
 import { EmployeeRepository } from "../repositories/EmployeeRepository.js";
 import { ServiceScheduleRepository } from "../repositories/ServiceScheduleRepository.js";
@@ -34,12 +34,12 @@ export class ServiceScheduleService {
 
     async save(
         serviceSchedule: ServiceSchedule[],
-        incialDay: number,
+        startDay: number,
         finalDay: number,
     ): Promise<ServiceSchedule[]> {
         const newServiceSchedule = await this.serviceScheduleRepository.save(
             serviceSchedule,
-            incialDay,
+            startDay,
             finalDay,
         );
         return newServiceSchedule;
@@ -83,22 +83,19 @@ export class ServiceScheduleService {
     }
 
     async create(
-        inicialDay: inicialDayDTO,
+        startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<ServiceSchedule[]> {
         const [employees, tasks, customerTraffic] = await Promise.all([
             this.employeeRepository.findAll(),
             this.taskRepository.findAll(),
-            this.customerTrafficRepository.findBetweenDates(
-                inicialDay,
-                finalDay,
-            ),
+            this.customerTrafficRepository.findBetweenDates(startDay, finalDay),
         ]);
         const pendingTasks = tasks.filter((task) => !task.isFinished);
         const schedules: ServiceSchedule[] = [];
         const employeeFinishTimes = new Map<string, number>();
 
-        for (let day = inicialDay; day <= finalDay; day++) {
+        for (let day = startDay; day <= finalDay; day++) {
             const dailySchedule = new ServiceSchedule(
                 schedules.length + 1,
                 day,
@@ -173,7 +170,7 @@ export class ServiceScheduleService {
         }
         return await this.serviceScheduleRepository.save(
             schedules,
-            inicialDay,
+            startDay,
             finalDay,
         );
     }

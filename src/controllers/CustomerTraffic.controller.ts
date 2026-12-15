@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { CustomerTrafficService } from "../services/customerTraffic.service.js";
-import type { inicialDayDTO } from "../repositories/CustomerTrafficRepository.js";
+import type { startDayDTO } from "../repositories/CustomerTrafficRepository.js";
 import { ApiError } from "../utils/APIerror.js";
 
 function parseIntegerParam(
@@ -26,7 +26,7 @@ function parseIntegerParam(
     return parsed;
 }
 
-function isDayOfWeek(value: number): value is inicialDayDTO {
+function isDayOfWeek(value: number): value is startDayDTO {
     return Number.isInteger(value) && value >= 0 && value <= 6;
 }
 
@@ -128,9 +128,9 @@ export class CustomerTrafficController {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const inicialDay = parseIntegerParam(
-                req.params.inicialDay,
-                "inicialDay",
+            const startDay = parseIntegerParam(
+                req.params.startDay,
+                "startDay",
                 0,
                 6,
             );
@@ -140,7 +140,7 @@ export class CustomerTrafficController {
                 0,
                 6,
             );
-            if (!isDayOfWeek(inicialDay) || !isDayOfWeek(finalDay))
+            if (!isDayOfWeek(startDay) || !isDayOfWeek(finalDay))
                 throw new ApiError(
                     "Day of week must be between 0 and 6",
                     "ValidationError",
@@ -149,7 +149,7 @@ export class CustomerTrafficController {
 
             const customerTraffic =
                 await this.customerTrafficService.findBetweenDates(
-                    inicialDay,
+                    startDay,
                     finalDay,
                 );
             res.status(200).json(customerTraffic);

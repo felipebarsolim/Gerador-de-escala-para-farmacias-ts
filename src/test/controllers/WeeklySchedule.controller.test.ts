@@ -12,8 +12,8 @@ const validDay = {
     timeSlot: [{ id: 1, hour: 8, employeeId: ["employee-01"] }],
 };
 const validSchedule = {
-    mounth: 12,
-    inicialDay: 1,
+    month: 12,
+    startDay: 1,
     daysOfWeek: [validDay],
 };
 const validPayload = [validSchedule];
@@ -45,8 +45,8 @@ describe("WeeklyScheduleController", () => {
         assert.equal(calls.length, 1);
         assert.deepEqual(calls[0], [
             {
-                mounth: 12,
-                inicialDay: 1,
+                month: 12,
+                startDay: 1,
                 daysOfWeek: [validDay],
             },
         ]);
@@ -55,7 +55,7 @@ describe("WeeklyScheduleController", () => {
     });
 
     for (const [description, payload] of [
-        ["a non-array body", { mounth: 12 }],
+        ["a non-array body", { month: 12 }],
         ["an empty batch", []],
         [
             "an invalid weekday",
