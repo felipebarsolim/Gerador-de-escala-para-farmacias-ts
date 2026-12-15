@@ -11,7 +11,10 @@
         "knex": "tsx ./node_modules/knex/bin/cli.js --knexfile ./src/databases/better-sqlite/knexConfig.ts",
         "migrate:make": "npm run knex -- migrate:make -x ts",
         "migrate:latest": "npm run knex -- migrate:latest",
-        "migrate:rollback": "npm run knex -- migrate:rollback"
+        "migrate:rollback": "npm run knex -- migrate:rollback",
+        "lint": "eslint .",
+        "format": "prettier --write \"scr/**/*.ts\"",
+        "format:check": "prettier --check \"src/**/*.ts\""
     },
     "keywords": [],
     "type": "module",
@@ -21,10 +24,15 @@
         "knex": "^3.3.0"
     },
     "devDependencies": {
+        "@eslint/js": "^10.0.1",
         "@types/express": "^5.0.6",
         "@types/node": "^26.6.11",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "prettier": "^3.10.3",
         "ts-node": "^10.9.2",
         "tsx": "^4.23.15",
-        "typescript": "^7.0.2"
+        "typescript": "~6.0.0",
+        "typescript-eslint": "^8.76.0"
     }
 }

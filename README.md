@@ -52,10 +52,6 @@ src/
 └── utils/
 ```
 
-### Error Handling
-
-the project implements an error handling at every request's middlware. If controller catchs an error, the system makes an instance of `APIerror class` and throw it. The error travels to error handling middlware, where it'll
-
 ## API Routes
 
 ### Employees
@@ -115,16 +111,16 @@ Operational API errors contain three fields:
 
 ```json
 {
-  "status": "Error",
-  "type": "ValidationError",
-  "message": "Invalid param 'id' in URL"
+    "status": "Error",
+    "type": "ValidationError",
+    "message": "Invalid param 'id' in URL"
 }
 ```
 
-| Field | Description |
-| --- | --- |
-| `status` | Indicates whether the request failed |
-| `type` | Identifies the category of the error |
+| Field     | Description                                    |
+| --------- | ---------------------------------------------- |
+| `status`  | Indicates whether the request failed           |
+| `type`    | Identifies the category of the error           |
 | `message` | Provides a readable description of the problem |
 
 The API error type is implemented in `src/utils/APIerror.ts`. It accepts a message, an error type, an HTTP status code, and an optional `isOperational` flag.
@@ -135,9 +131,9 @@ This response is returned when a request parameter or request body has an invali
 
 ```json
 {
-  "status": "Error",
-  "type": "ValidationError",
-  "message": "id must be an integer"
+    "status": "Error",
+    "type": "ValidationError",
+    "message": "id must be an integer"
 }
 ```
 
@@ -149,9 +145,9 @@ This response is returned when a resource or route does not exist:
 
 ```json
 {
-  "status": "Error",
-  "type": "NotFound",
-  "message": "Employee not found"
+    "status": "Error",
+    "type": "NotFound",
+    "message": "Employee not found"
 }
 ```
 
@@ -159,9 +155,9 @@ An unknown route uses the `NotFoundError` type:
 
 ```json
 {
-  "status": "Error",
-  "type": "NotFoundError",
-  "message": "Route GET /api/unknown not found"
+    "status": "Error",
+    "type": "NotFoundError",
+    "message": "Route GET /api/unknown not found"
 }
 ```
 
@@ -173,9 +169,9 @@ This response is returned when the request body contains invalid JSON:
 
 ```json
 {
-  "status": "error",
-  "type": "InvalidJsonError",
-  "message": "Malformed JSON payload"
+    "status": "error",
+    "type": "InvalidJsonError",
+    "message": "Malformed JSON payload"
 }
 ```
 
@@ -187,9 +183,9 @@ Unexpected errors that are not instances of `ApiError` or `SyntaxError` are logg
 
 ```json
 {
-  "status": "error",
-  "type": "InternalServerError",
-  "message": "Internal Server Error"
+    "status": "error",
+    "type": "InternalServerError",
+    "message": "Internal Server Error"
 }
 ```
 

@@ -1,0 +1,9 @@
+warnings eslint
+
+C:\Users\felip\Desktop\VsCodeProjetos\project\src\controllers\Task.controller.ts
+  1:10  warning  'Task' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\felip\Desktop\VsCodeProjetos\project\src\services\Task.service.ts
+  1:10  warning  'NextFunction' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
