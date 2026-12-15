@@ -3,7 +3,7 @@ import type {
     CustomerTrafficRepository,
     CustomerTrafficDTO,
     finalDayDTO,
-    inicialDayDTO,
+    startDayDTO,
 } from "../../../repositories/CustomerTrafficRepository.js";
 import connection from "../connection.js";
 
@@ -69,12 +69,12 @@ export class KnexCustomertrafficRepository implements CustomerTrafficRepository 
     // }
 
     async findBetweenDates(
-        inicialDay: inicialDayDTO,
+        startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<CustomerTraffic[] | null> {
         const rows = await connection<CustomerTrafficRow>(
             this.tableName,
-        ).whereBetween("day_of_week", [inicialDay, finalDay]);
+        ).whereBetween("day_of_week", [startDay, finalDay]);
         if (rows.length === 0) return null;
         return rows.map((row) => this.toDomain(row));
     }

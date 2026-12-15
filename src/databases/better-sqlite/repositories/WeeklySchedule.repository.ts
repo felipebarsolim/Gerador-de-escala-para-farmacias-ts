@@ -11,8 +11,8 @@ import type { Knex } from "knex";
 
 interface WeeklyScheduleRow {
     id: number;
-    mounth: number;
-    inicial_day: number;
+    month: number;
+    start_day: number;
     days_of_week: string | IDayOfWeek[];
 }
 
@@ -59,8 +59,8 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
     private toDomain(row: WeeklyScheduleRow): WeeklySchedule {
         return new WeeklySchedule(
             row.id,
-            row.mounth,
-            row.inicial_day,
+            row.month,
+            row.start_day,
             parseDaysOfWeek(row.days_of_week),
         );
     }
@@ -180,8 +180,8 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
             const rows = await transaction<WeeklyScheduleRow>(this.tableName)
                 .insert(
                     data.map((item) => ({
-                        mounth: item.mounth,
-                        inicial_day: item.inicialDay,
+                        month: item.month,
+                        start_day: item.startDay,
                         days_of_week: JSON.stringify(item.daysOfWeek),
                     })),
                 )

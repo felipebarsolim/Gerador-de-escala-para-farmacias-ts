@@ -1,10 +1,10 @@
 import { CustomerTraffic } from "../entities/CustomerTraffic.js";
 
-export type inicialDayDTO = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type startDayDTO = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type finalDayDTO = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface CustomerTrafficDTO {
-    dayOfWeek: inicialDayDTO;
+    dayOfWeek: startDayDTO;
     hour: number;
     customerVolume: number;
 }
@@ -16,7 +16,7 @@ export interface CustomerTrafficRepository {
     findAll(): Promise<CustomerTraffic[]>;
     findById(id: number): Promise<CustomerTraffic | null>;
     findBetweenDates(
-        inicialDay: inicialDayDTO,
+        startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<CustomerTraffic[] | null>;
     findByHour(hour: number): Promise<CustomerTraffic[]>;

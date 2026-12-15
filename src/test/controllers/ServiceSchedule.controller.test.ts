@@ -17,8 +17,8 @@ function createService() {
         delete: [] as number[],
     };
     const service = {
-        async create(inicialDay: number, finalDay: number) {
-            calls.create.push([inicialDay, finalDay]);
+        async create(startDay: number, finalDay: number) {
+            calls.create.push([startDay, finalDay]);
             return [schedule];
         },
         async getAllData() {
@@ -45,7 +45,7 @@ describe("ServiceScheduleController", () => {
     it("creates a schedule for a valid weekday range", async () => {
         const { service, calls } = createService();
         const controller = new ServiceScheduleController(service);
-        const http = createHttpMocks({ inicialDay: 1, finalDay: 3 });
+        const http = createHttpMocks({ startDay: 1, finalDay: 3 });
 
         await controller.create(http.req, http.res, http.next);
 
@@ -57,18 +57,18 @@ describe("ServiceScheduleController", () => {
 
     for (const [description, body] of [
         ["a non-object body", null],
-        ["a missing day", { inicialDay: 1 }],
+        ["a missing day", { startDay: 1 }],
         [
             "a weekday outside the supported range",
             {
-                inicialDay: 0,
+                startDay: 0,
                 finalDay: 7,
             },
         ],
         [
             "a reversed weekday range",
             {
-                inicialDay: 4,
+                startDay: 4,
                 finalDay: 2,
             },
         ],

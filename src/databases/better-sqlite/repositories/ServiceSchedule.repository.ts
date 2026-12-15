@@ -51,7 +51,7 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
 
     async save(
         serviceSchedule: ServiceSchedule[],
-        incialDay: number,
+        startDay: number,
         finalDay: number,
     ): Promise<ServiceSchedule[]> {
         if (!Array.isArray(serviceSchedule) || serviceSchedule.length === 0) {
@@ -64,7 +64,7 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
 
         return connection.transaction(async (trx) => {
             await trx(this.tableName)
-                .whereBetween("day", [incialDay, finalDay])
+                .whereBetween("day", [startDay, finalDay])
                 .del();
             const rows = await trx(this.tableName)
                 .insert(

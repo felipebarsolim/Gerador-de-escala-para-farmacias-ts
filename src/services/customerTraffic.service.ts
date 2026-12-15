@@ -2,7 +2,7 @@ import type {
     CustomerTrafficRepository,
     CustomerTrafficDTO,
     finalDayDTO,
-    inicialDayDTO,
+    startDayDTO,
 } from "../repositories/CustomerTrafficRepository.js";
 import { ApiError } from "../utils/APIerror.js";
 import type { CustomerTraffic } from "../entities/CustomerTraffic.js";
@@ -93,18 +93,18 @@ export class CustomerTrafficService {
     }
 
     async findBetweenDates(
-        inicialDay: inicialDayDTO,
+        startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<CustomerTraffic[]> {
-        if (inicialDay > finalDay)
+        if (startDay > finalDay)
             throw new ApiError(
-                "Inicial day must be minor than final day",
+                "start day must be minor than final day",
                 "ValidationError",
                 400,
             );
         const customerTraffic =
             await this.customerTrafficRepository.findBetweenDates(
-                inicialDay,
+                startDay,
                 finalDay,
             );
         if (!customerTraffic || customerTraffic.length === 0)

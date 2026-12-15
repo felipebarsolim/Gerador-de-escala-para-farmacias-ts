@@ -23,7 +23,7 @@ customerTrafficRouter.get("/customer-traffic/hour/:hour", (req, res, next) =>
     customerTrafficController.findByHour(req, res, next),
 );
 customerTrafficRouter.get(
-    "/customer-traffic/days/:inicialDay/:finalDay",
+    "/customer-traffic/days/:startDay/:finalDay",
     (req, res, next) =>
         customerTrafficController.findBetweenDates(req, res, next),
 );

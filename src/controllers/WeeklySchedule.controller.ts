@@ -97,17 +97,17 @@ function parseWeeklySchedules(value: unknown): CreateWeeklyScheduleData[] {
             return invalidPayload(`${path} must be an object`);
         }
 
-        const mounth = schedule.mounth;
-        const inicialDay = schedule.inicialDay;
+        const month = schedule.month;
+        const startDay = schedule.startDay;
         const daysOfWeek = schedule.daysOfWeek;
-        if (!isIntegerInRange(mounth, 1, 12)) {
+        if (!isIntegerInRange(month, 1, 12)) {
             return invalidPayload(
-                `${path}.mounth must be an integer from 1 to 12`,
+                `${path}.month must be an integer from 1 to 12`,
             );
         }
-        if (!isIntegerInRange(inicialDay, 1, 31)) {
+        if (!isIntegerInRange(startDay, 1, 31)) {
             return invalidPayload(
-                `${path}.inicialDay must be an integer from 1 to 31`,
+                `${path}.startDay must be an integer from 1 to 31`,
             );
         }
         if (!Array.isArray(daysOfWeek) || daysOfWeek.length === 0) {
@@ -117,8 +117,8 @@ function parseWeeklySchedules(value: unknown): CreateWeeklyScheduleData[] {
         }
 
         return {
-            mounth,
-            inicialDay,
+            month,
+            startDay,
             daysOfWeek: daysOfWeek.map((day, dayIndex) =>
                 parseDayOfWeek(day, `${path}.daysOfWeek[${dayIndex}]`),
             ),

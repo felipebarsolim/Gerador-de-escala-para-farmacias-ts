@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import type { inicialDayDTO } from "../repositories/CustomerTrafficRepository.js";
+import type { startDayDTO } from "../repositories/CustomerTrafficRepository.js";
 import { ServiceScheduleService } from "../services/ServiceSchedule.service.js";
 import { ApiError } from "../utils/APIerror.js";
 
@@ -32,7 +32,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseWeekday(value: unknown, name: string): inicialDayDTO {
+function parseWeekday(value: unknown, name: string): startDayDTO {
     if (
         typeof value !== "number" ||
         !Number.isSafeInteger(value) ||
@@ -46,7 +46,7 @@ function parseWeekday(value: unknown, name: string): inicialDayDTO {
         );
     }
 
-    return value as inicialDayDTO;
+    return value as startDayDTO;
 }
 
 export class ServiceScheduleController {
@@ -69,18 +69,18 @@ export class ServiceScheduleController {
                 );
             }
 
-            const inicialDay = parseWeekday(body.inicialDay, "inicialDay");
+            const startDay = parseWeekday(body.startDay, "startDay");
             const finalDay = parseWeekday(body.finalDay, "finalDay");
-            if (inicialDay > finalDay) {
+            if (startDay > finalDay) {
                 throw new ApiError(
-                    "inicialDay must be less than or equal to finalDay",
+                    "startDay must be less than or equal to finalDay",
                     "ValidationError",
                     400,
                 );
             }
 
             const schedule = await this.serviceScheduleService.create(
-                inicialDay,
+                startDay,
                 finalDay,
             );
             res.status(201).json(schedule);

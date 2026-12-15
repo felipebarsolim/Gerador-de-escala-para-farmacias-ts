@@ -12,24 +12,24 @@ export interface IDayOfWeek {
 
 export interface IWeeklySchedule {
     readonly id: number;
-    mounth: number;
-    inicialDay: number;
+    month: number;
+    startDay: number;
     daysOfWeek: IDayOfWeek[];
     endDay: number;
 }
 
 export interface CreateWeeklyScheduleData {
-    mounth: number;
-    inicialDay: number;
+    month: number;
+    startDay: number;
     daysOfWeek: IDayOfWeek[];
 }
 
 export class WeeklySchedule implements IWeeklySchedule {
     constructor(
         public readonly id: number,
-        public mounth: number,
-        public inicialDay: number,
+        public month: number,
+        public startDay: number,
         public daysOfWeek: IDayOfWeek[],
-        public endDay: number = inicialDay + 6,
+        public endDay: number = startDay + 6,
     ) {}
 }
