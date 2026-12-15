@@ -1,13 +1,12 @@
 ## What
 
-This Pull Request refactor typo's name mounth and inicial day
+This Pull Request test the 3 available employee business rule
 
 ## Why?
 
-the old typo name could make confusion
+if the service code logic grow up, the business rule is not broke
 
 ## how to test
 
 - `npm run check-types` No errors
-- `npm test` Green
-- `grep -rnE --exclude='20261208144411_weekly_schedules.ts' 'mounth|inicialDay|incialDay' src README.md` empty (new migration not include)
+- `npm test` Green, 91 tests pass
