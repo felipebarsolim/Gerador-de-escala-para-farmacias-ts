@@ -120,16 +120,13 @@ describe("EmployeeService", () => {
             const { repository } = createRepository(null);
             const service = new EmployeeService(repository);
 
-            await assert.rejects(
-                service.findById("123"),
-                (error: unknown) => {
-                    assert.ok(error instanceof ApiError);
-                    assert.equal(error.message, "Employee not found");
-                    assert.equal(error.type, "NotFound");
-                    assert.equal(error.statusCode, 404);
-                    return true;
-                },
-            );
+            await assert.rejects(service.findById("123"), (error: unknown) => {
+                assert.ok(error instanceof ApiError);
+                assert.equal(error.message, "Employee not found");
+                assert.equal(error.type, "NotFound");
+                assert.equal(error.statusCode, 404);
+                return true;
+            });
         });
 
         it("rejects an invalid ID without querying the repository", async () => {

@@ -15,13 +15,15 @@ const batch: CustomerTrafficDTO[] = [
     { dayOfWeek: 1, hour: 8, customerVolume: 12 },
 ];
 
-function createRepository(options: {
-    traffic?: CustomerTraffic[];
-    byId?: CustomerTraffic | null;
-    byHour?: CustomerTraffic[];
-    betweenDays?: CustomerTraffic[] | null;
-    deleteResult?: number;
-} = {}) {
+function createRepository(
+    options: {
+        traffic?: CustomerTraffic[];
+        byId?: CustomerTraffic | null;
+        byHour?: CustomerTraffic[];
+        betweenDays?: CustomerTraffic[] | null;
+        deleteResult?: number;
+    } = {},
+) {
     const calls = {
         create: [] as CustomerTrafficDTO[][],
         delete: [] as number[],
@@ -68,7 +70,10 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository();
             const service = new CustomerTrafficService(repository);
 
-            assert.deepEqual(await service.create(batch), [traffic, otherTraffic]);
+            assert.deepEqual(await service.create(batch), [
+                traffic,
+                otherTraffic,
+            ]);
             assert.deepEqual(calls.create, [batch]);
         });
 
@@ -176,7 +181,10 @@ describe("CustomerTrafficService", () => {
             });
             const service = new CustomerTrafficService(repository);
 
-            assert.deepEqual(await service.findByHour(7), [traffic, otherTraffic]);
+            assert.deepEqual(await service.findByHour(7), [
+                traffic,
+                otherTraffic,
+            ]);
             assert.deepEqual(calls.findByHour, [7]);
         });
 
@@ -193,10 +201,10 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository();
             const service = new CustomerTrafficService(repository);
 
-            assert.deepEqual(
-                await service.findBetweenDates(1, 3),
-                [traffic, otherTraffic],
-            );
+            assert.deepEqual(await service.findBetweenDates(1, 3), [
+                traffic,
+                otherTraffic,
+            ]);
             assert.deepEqual(calls.findBetweenDates, [[1, 3]]);
         });
 

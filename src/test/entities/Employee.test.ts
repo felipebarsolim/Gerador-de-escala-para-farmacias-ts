@@ -1,18 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-    Employee,
-    type IDailySchedule,
-} from "../../entities/Employee.js";
+import { Employee, type IDailySchedule } from "../../entities/Employee.js";
 
 const dateAt = (hour: number, minute = 0): Date =>
     new Date(2026, 5, 15, hour, minute);
 
-const scheduleFor = (
-    date: Date,
-    entry = 8,
-    exit = 17,
-): IDailySchedule[] => [{ day: date.getDay(), entry, exit }];
+const scheduleFor = (date: Date, entry = 8, exit = 17): IDailySchedule[] => [
+    { day: date.getDay(), entry, exit },
+];
 
 describe("Employee", () => {
     describe("constructor", () => {
@@ -112,12 +107,9 @@ describe("Employee", () => {
         });
 
         it("returns false for an invalid Date", () => {
-            const employee = new Employee(
-                "employee-1",
-                "Alex",
-                "pharmacist",
-                [{ day: 1, entry: 8, exit: 17 }],
-            );
+            const employee = new Employee("employee-1", "Alex", "pharmacist", [
+                { day: 1, entry: 8, exit: 17 },
+            ]);
 
             assert.equal(employee.isAvailableAt(new Date(Number.NaN)), false);
         });
@@ -125,13 +117,23 @@ describe("Employee", () => {
 
     describe("canPerformRole", () => {
         it("allows an exact role match", () => {
-            const employee = new Employee("employee-1", "Alex", "pharmacist", []);
+            const employee = new Employee(
+                "employee-1",
+                "Alex",
+                "pharmacist",
+                [],
+            );
 
             assert.equal(employee.canPerformRole("pharmacist"), true);
         });
 
         it("rejects a role mismatch", () => {
-            const employee = new Employee("employee-1", "Alex", "attendant", []);
+            const employee = new Employee(
+                "employee-1",
+                "Alex",
+                "attendant",
+                [],
+            );
 
             assert.equal(employee.canPerformRole("pharmacist"), false);
         });
@@ -144,7 +146,12 @@ describe("Employee", () => {
         });
 
         it("compares roles case-sensitively", () => {
-            const employee = new Employee("employee-1", "Alex", "Pharmacist", []);
+            const employee = new Employee(
+                "employee-1",
+                "Alex",
+                "Pharmacist",
+                [],
+            );
 
             assert.equal(employee.canPerformRole("pharmacist"), false);
         });

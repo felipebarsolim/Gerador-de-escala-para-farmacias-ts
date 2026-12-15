@@ -17,10 +17,12 @@ const validData: CreateTaskDTO = {
     expectedDuration: task.expectedDuration,
 };
 
-function createRepository(options: {
-    tasks?: Task[];
-    deleteResult?: number;
-} = {}) {
+function createRepository(
+    options: {
+        tasks?: Task[];
+        deleteResult?: number;
+    } = {},
+) {
     const calls = {
         create: [] as CreateTaskDTO[],
         findAll: 0,
