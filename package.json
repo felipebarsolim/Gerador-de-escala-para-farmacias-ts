@@ -13,7 +13,7 @@
         "migrate:latest": "npm run knex -- migrate:latest",
         "migrate:rollback": "npm run knex -- migrate:rollback",
         "lint": "eslint .",
-        "format": "prettier --write \"scr/**/*.ts\"",
+        "format": "prettier --write \"src/**/*.ts\"",
         "format:check": "prettier --check \"src/**/*.ts\""
     },
     "keywords": [],

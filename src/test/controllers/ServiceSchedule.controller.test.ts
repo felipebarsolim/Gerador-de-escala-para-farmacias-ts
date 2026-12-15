@@ -58,14 +58,20 @@ describe("ServiceScheduleController", () => {
     for (const [description, body] of [
         ["a non-object body", null],
         ["a missing day", { inicialDay: 1 }],
-        ["a weekday outside the supported range", {
-            inicialDay: 0,
-            finalDay: 7,
-        }],
-        ["a reversed weekday range", {
-            inicialDay: 4,
-            finalDay: 2,
-        }],
+        [
+            "a weekday outside the supported range",
+            {
+                inicialDay: 0,
+                finalDay: 7,
+            },
+        ],
+        [
+            "a reversed weekday range",
+            {
+                inicialDay: 4,
+                finalDay: 2,
+            },
+        ],
     ] as const) {
         it(`rejects ${description} before calling the service`, async () => {
             const { service, calls } = createService();

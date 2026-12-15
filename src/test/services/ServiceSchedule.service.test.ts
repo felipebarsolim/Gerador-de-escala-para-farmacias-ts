@@ -80,11 +80,9 @@ describe("ServiceScheduleService", () => {
             new Task(1, "Task one", "2", "attendant", "execução", 5),
             new Task(2, "Task two", "1", "attendant", "execução", 4),
         ];
-        const { service, savedSchedules } = createService(
-            employees,
-            tasks,
-            [new CustomerTraffic(1, 1, 8, 31)],
-        );
+        const { service, savedSchedules } = createService(employees, tasks, [
+            new CustomerTraffic(1, 1, 8, 31),
+        ]);
 
         await service.create(1, 1);
 

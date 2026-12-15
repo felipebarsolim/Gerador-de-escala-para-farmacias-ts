@@ -1,8 +1,5 @@
 export type TaskCategory =
-    | "execução"
-    | "financeiro"
-    | "treinamento"
-    | "técnica";
+    "execução" | "financeiro" | "treinamento" | "técnica";
 export type TaskUrgency = 1 | 2 | 3 | 4 | 5;
 
 export interface ITask {

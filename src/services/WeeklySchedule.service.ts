@@ -13,9 +13,7 @@ export class WeeklyScheduleService {
             throw new ApiError("No data found", "NotFound", 404);
         return data;
     }
-    async create(
-        data: CreateWeeklyScheduleData[],
-    ): Promise<WeeklySchedule[]> {
+    async create(data: CreateWeeklyScheduleData[]): Promise<WeeklySchedule[]> {
         return await this.weeklyScheduleRepository.create(data);
     }
     async delete(id: number): Promise<void> {
