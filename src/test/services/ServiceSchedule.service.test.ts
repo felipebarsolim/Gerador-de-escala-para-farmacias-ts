@@ -141,6 +141,59 @@ describe("ServiceScheduleService", () => {
         assert.ok(employees.every((employee) => !employee.isWorking));
     });
 
+    it("assigns exactly two tasks in an hour when five employees are available", async () => {
+        const employees = ["1", "2", "3", "4", "5"].map(
+            (id) =>
+                new Employee(id, `Employee ${id}`, "attendant", [
+                    { day: 1, entry: 7, exit: 11 },
+                ]),
+        );
+        const tasks = [1, 2, 3, 4, 5].map(
+            (id) => new Task(id, `Task ${id}`, "5", "attendant", "execução", 5),
+        );
+        const { service, savedSchedules } = createService(employees, tasks);
+
+        await service.create(1, 1);
+
+        const dailySchedule = savedSchedules[0]?.[0];
+        assert.equal(
+            dailySchedule?.service.filter(({ hour }) => hour === 7).length,
+            2,
+        );
+        assert.equal(dailySchedule?.service.length, 2);
+    });
+
+    it("does not consume an assignment slot when the first employee is unqualified", async () => {
+        const employees = [
+            new Employee("incompatible", "Incompatible", "cashier", [
+                { day: 1, entry: 7, exit: 11 },
+            ]),
+            new Employee("qualified", "Qualified", "attendant", [
+                { day: 1, entry: 7, exit: 11 },
+            ]),
+            new Employee("other-1", "Other 1", "cashier", [
+                { day: 1, entry: 7, exit: 11 },
+            ]),
+            new Employee("other-2", "Other 2", "cashier", [
+                { day: 1, entry: 7, exit: 11 },
+            ]),
+        ];
+        const tasks = [
+            new Task(1, "Attendant task", "5", "attendant", "execução", 5),
+        ];
+        const { service, savedSchedules } = createService(employees, tasks);
+
+        await service.create(1, 1);
+
+        assert.deepEqual(
+            savedSchedules[0]?.[0]?.service.map(({ employeeId, hour }) => ({
+                employeeId,
+                hour,
+            })),
+            [{ employeeId: "qualified", hour: 7 }],
+        );
+    });
+
     it("does not assign tasks when fewer than three employees are available", async () => {
         const employees = ["1", "2"].map(
             (id) =>
