@@ -1,4 +1,3 @@
-import { Task } from "../entities/Task.js";
 import { TaskService } from "../services/Task.service.js";
 import { Request, Response, NextFunction } from "express";
 import { ApiError } from "../utils/APIerror.js";

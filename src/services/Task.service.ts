@@ -1,4 +1,3 @@
-import { NextFunction } from "express";
 import { Task } from "../entities/Task.js";
 import {
     CreateTaskDTO,

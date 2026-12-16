@@ -1,12 +1,13 @@
 ## What
 
-This Pull Request test the 3 available employee business rule
+This Pull Request test the HTTP integration with in-memory test database
 
 ## Why?
 
-if the service code logic grow up, the business rule is not broke
+test all request travel between api and database
 
 ## how to test
 
-- `npm run check-types` No errors
-- `npm test` Green, 91 tests pass
+- `npm run check-types` empty
+- `npm test` Green, 94 tests passes
+- `npm run lint` empty
