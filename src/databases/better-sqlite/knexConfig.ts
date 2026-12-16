@@ -10,6 +10,21 @@ const projectRoot = path.resolve(
 );
 
 const config = {
+    test: {
+        client: "better-sqlite3",
+        connection: { filename: ":memory:" },
+        useNullAsDefault: true,
+        pool: { min: 0, max: 1 },
+        migrations: {
+            directory: path.resolve(
+                projectRoot,
+                "src",
+                "databases",
+                "better-sqlite",
+                "migrations",
+            ),
+        },
+    },
     development: {
         client: "better-sqlite3",
         connection: {
