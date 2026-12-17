@@ -232,4 +232,97 @@ describe("ServiceScheduleService", () => {
             [2],
         );
     });
+
+    it("does not assign finished tasks", async () => {
+        const employees = ["1", "2", "3", "4"].map(
+            (id) =>
+                new Employee(id, `Employee ${id}`, "attendant", [
+                    { day: 1, entry: 7, exit: 11 },
+                ]),
+        );
+        const tasks = [
+            new Task(1, "Finished task", "1", "attendant", "execução", 5, true),
+            new Task(2, "Pending Task", "1", "attendant", "execução", 1),
+        ];
+        const { service, savedSchedules } = createService(employees, tasks);
+        await service.create(1, 1);
+        assert.deepEqual(
+            savedSchedules[0]?.[0]?.service.map(({ task, hour }) => ({
+                taskId: task.id,
+                hour,
+            })),
+            [{ taskId: 2, hour: 7 }],
+        );
+    });
+
+    it("assigns any task to a manager", async () => {
+        const employees = [
+            new Employee("1", "Manager", "manager", [
+                { day: 1, entry: 7, exit: 11 },
+            ]),
+            ...["2", "3", "4"].map(
+                (id) =>
+                    new Employee(id, `Employee ${id}`, "attendant", [
+                        { day: 1, entry: 7, exit: 11 },
+                    ]),
+            ),
+        ];
+
+        const tasks = [
+            new Task(1, "Pharmacist Task", "1", "pharmacist", "técnica", 5),
+        ];
+
+        const { service, savedSchedules } = createService(employees, tasks);
+        await service.create(1, 1);
+        assert.deepEqual(
+            savedSchedules[0]?.[0]?.service.map(({ employeeId, hour }) => ({
+                employeeId,
+                hour,
+            })),
+            [{ employeeId: "1", hour: 7 }],
+        );
+    });
+
+    it("does not count employees outside their shift as free", async () => {
+        const employees = [
+            ...["1", "2", "3"].map(
+                (id) =>
+                    new Employee(id, `Employee ${id}`, "attendant", [
+                        { day: 1, entry: 7, exit: 11 },
+                    ]),
+            ),
+            new Employee("4", "Employee 4", "attendant", [
+                { day: 2, entry: 7, exit: 11 },
+            ]),
+        ];
+        const tasks = [
+            new Task(1, "Task one", "1", "attendant", "execução", 5),
+        ];
+        const { service, savedSchedules } = createService(employees, tasks);
+        await service.create(1, 1);
+        assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
+    });
+
+    it("assing tasks when customer volume is exactly 30", async () => {
+        const employees = ["1", "2", "3", "4"].map(
+            (id) =>
+                new Employee(id, `Employee ${id}`, "attendant", [
+                    { day: 1, entry: 7, exit: 11 },
+                ]),
+        );
+        const tasks = [
+            new Task(1, "Task one", "1", "attendant", "execução", 5),
+        ];
+        const { service, savedSchedules } = createService(employees, tasks, [
+            new CustomerTraffic(1, 1, 7, 30),
+        ]);
+        await service.create(1, 1);
+        assert.deepEqual(
+            savedSchedules[0]?.[0]?.service.map(({ task, hour }) => ({
+                taskId: task.id,
+                hour,
+            })),
+            [{ taskId: 1, hour: 7 }],
+        );
+    });
 });
