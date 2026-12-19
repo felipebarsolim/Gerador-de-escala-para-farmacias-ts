@@ -47,12 +47,7 @@ function createService(
             return traffic;
         },
         async update(id, data) {
-            return new CustomerTraffic(
-                id,
-                1,
-                7,
-                data.customerVolume,
-            );
+            return new CustomerTraffic(id, 1, 7, data.customerVolume);
         },
     } as CustomerTrafficRepository;
     const serviceScheduleRepository = {

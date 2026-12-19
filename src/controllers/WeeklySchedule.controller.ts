@@ -158,6 +158,35 @@ export class WeeklyScheduleController {
         }
     }
 
+    async findById(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const rawId = Array.isArray(req.params.id)
+                ? req.params.id[0]
+                : req.params.id;
+            const id =
+                typeof rawId === "string" && /^\d+$/.test(rawId)
+                    ? Number(rawId)
+                    : Number.NaN;
+            if (!Number.isSafeInteger(id) || id <= 0) {
+                throw new ApiError(
+                    "Weekly schedule id must be a positive integer",
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            const weeklySchedule =
+                await this.weeklyScheduleService.findById(id);
+            res.status(200).json(weeklySchedule);
+        } catch (err) {
+            next(err);
+        }
+    }
+
     async delete(
         req: Request,
         res: Response,

@@ -165,10 +165,9 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.update(
-                    1,
-                    { notExistingField: true } as unknown as UpdateCustomerTrafficDTO,
-                ),
+                service.update(1, {
+                    notExistingField: true,
+                } as unknown as UpdateCustomerTrafficDTO),
                 "ValidationError",
                 400,
             );
@@ -180,10 +179,9 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.update(
-                    1,
-                    { customerVolume: "20" } as unknown as UpdateCustomerTrafficDTO,
-                ),
+                service.update(1, {
+                    customerVolume: "20",
+                } as unknown as UpdateCustomerTrafficDTO),
                 "ValidationError",
                 400,
             );
