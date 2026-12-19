@@ -8,11 +8,17 @@ export interface CustomerTrafficDTO {
     hour: number;
     customerVolume: number;
 }
+export interface UpdateCustomerTrafficDTO {
+    customerVolume: number;
+}
 
 export interface CustomerTrafficRepository {
     create(data: CustomerTrafficDTO[]): Promise<CustomerTraffic[]>;
     delete(id: number): Promise<number>;
-    // update(id: number): Promise<CustomerTraffic | null>;
+    update(
+        id: number,
+        data: UpdateCustomerTrafficDTO,
+    ): Promise<CustomerTraffic | null>;
     findAll(): Promise<CustomerTraffic[]>;
     findById(id: number): Promise<CustomerTraffic | null>;
     findBetweenDates(

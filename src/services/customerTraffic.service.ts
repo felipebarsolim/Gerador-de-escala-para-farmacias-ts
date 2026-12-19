@@ -3,6 +3,7 @@ import type {
     CustomerTrafficDTO,
     finalDayDTO,
     startDayDTO,
+    UpdateCustomerTrafficDTO,
 } from "../repositories/CustomerTrafficRepository.js";
 import { ApiError } from "../utils/APIerror.js";
 import type { CustomerTraffic } from "../entities/CustomerTraffic.js";
@@ -45,17 +46,63 @@ export class CustomerTrafficService {
         return;
     }
 
-    // async update(id: number): Promise<CustomerTraffic | null> {
-    //     const customerTrafficUpdated =
-    //         await this.customerTrafficRepository.update(id);
-    //     if (!customerTrafficUpdated)
-    //         throw new ApiError(
-    //             "Customer Traffic was not found",
-    //             "NotFound",
-    //             404,
-    //         );
-    //     return customerTrafficUpdated;
-    // }
+    async update(
+        id: number,
+        data: UpdateCustomerTrafficDTO,
+    ): Promise<CustomerTraffic> {
+        const allowedFields = ["customerVolume"];
+
+        if (!data || typeof data !== "object") {
+            throw new ApiError(
+                "Request body must be an object",
+                "ValidationError",
+                400,
+            );
+        }
+
+        const receivedFields = Object.keys(data);
+
+        if (receivedFields.length === 0) {
+            throw new ApiError("No fields to update", "ValidationError", 400);
+        }
+
+        for (const field of receivedFields) {
+            if (!allowedFields.includes(field)) {
+                throw new ApiError(
+                    `Invalid field ${field}`,
+                    "ValidationError",
+                    400,
+                );
+            }
+        }
+
+        if (
+            data.customerVolume !== undefined &&
+            typeof data.customerVolume !== "number"
+        )
+            throw new ApiError(
+                "customerVolume must be a number",
+                "ValidationError",
+                400,
+            );
+
+        if (
+            !Number.isSafeInteger(data.customerVolume) ||
+            data.customerVolume < 0
+        ) {
+            throw new ApiError(
+                "Customer Volume must be a positive integer",
+                "ValidationError",
+                400,
+            );
+        }
+
+        const updated = await this.customerTrafficRepository.update(id, data);
+        if (!updated)
+            throw new ApiError("Customer traffic not found", "NotFound", 404);
+
+        return updated;
+    }
 
     async findAll(): Promise<CustomerTraffic[]> {
         const customerTraffic = await this.customerTrafficRepository.findAll();

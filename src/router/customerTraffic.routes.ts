@@ -33,5 +33,8 @@ customerTrafficRouter.get("/customer-traffic/:id", (req, res, next) =>
 customerTrafficRouter.delete("/customer-traffic/:id", (req, res, next) =>
     customerTrafficController.delete(req, res, next),
 );
+customerTrafficRouter.patch("/customer-traffic/:id", (req, res, next) =>
+    customerTrafficController.update(req, res, next),
+);
 
 export default customerTrafficRouter;

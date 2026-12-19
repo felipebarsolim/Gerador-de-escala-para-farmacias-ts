@@ -46,6 +46,14 @@ function createService(
         async findBetweenDates() {
             return traffic;
         },
+        async update(id, data) {
+            return new CustomerTraffic(
+                id,
+                1,
+                7,
+                data.customerVolume,
+            );
+        },
     } as CustomerTrafficRepository;
     const serviceScheduleRepository = {
         async save(

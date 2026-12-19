@@ -157,4 +157,28 @@ export class CustomerTrafficController {
             next(err);
         }
     }
+
+    async update(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const id = parseIntegerParam(
+                req.params.id,
+                "id",
+                1,
+                Number.MAX_SAFE_INTEGER,
+            );
+
+            const payload = req.body;
+            const updated = await this.customerTrafficService.update(
+                id,
+                payload,
+            );
+            res.status(200).json(updated);
+        } catch (err) {
+            next(err);
+        }
+    }
 }

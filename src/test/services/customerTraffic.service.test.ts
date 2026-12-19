@@ -4,6 +4,7 @@ import { CustomerTraffic } from "../../entities/CustomerTraffic.js";
 import type {
     CustomerTrafficDTO,
     CustomerTrafficRepository,
+    UpdateCustomerTrafficDTO,
 } from "../../repositories/CustomerTrafficRepository.js";
 import { CustomerTrafficService } from "../../services/customerTraffic.service.js";
 import { assertApiError } from "../helpers/assertApiError.js";
@@ -22,6 +23,7 @@ function createRepository(
         byHour?: CustomerTraffic[];
         betweenDays?: CustomerTraffic[] | null;
         deleteResult?: number;
+        updateResult?: CustomerTraffic | null;
     } = {},
 ) {
     const calls = {
@@ -31,6 +33,7 @@ function createRepository(
         findById: [] as number[],
         findByHour: [] as number[],
         findBetweenDates: [] as Array<[number, number]>,
+        update: [] as Array<[number, UpdateCustomerTrafficDTO]>,
     };
     const repository: CustomerTrafficRepository = {
         async create(data) {
@@ -58,6 +61,17 @@ function createRepository(
         async findByHour(hour) {
             calls.findByHour.push(hour);
             return options.byHour ?? [traffic, otherTraffic];
+        },
+        async update(id, data) {
+            calls.update.push([id, data]);
+            return options.updateResult === undefined
+                ? new CustomerTraffic(
+                      id,
+                      traffic.dayOfWeek,
+                      traffic.hour,
+                      data.customerVolume,
+                  )
+                : options.updateResult;
         },
     };
 
@@ -131,6 +145,72 @@ describe("CustomerTrafficService", () => {
                 "NotFound",
                 404,
                 "Customer Traffic not found",
+            );
+        });
+    });
+
+    describe("update", () => {
+        it("delegates a valid customer volume update", async () => {
+            const { repository, calls } = createRepository();
+            const service = new CustomerTrafficService(repository);
+
+            const updated = await service.update(1, { customerVolume: 20 });
+
+            assert.equal(updated.customerVolume, 20);
+            assert.deepEqual(calls.update, [[1, { customerVolume: 20 }]]);
+        });
+
+        it("rejects an invalid field before updating", async () => {
+            const { repository, calls } = createRepository();
+            const service = new CustomerTrafficService(repository);
+
+            await assertApiError(
+                service.update(
+                    1,
+                    { notExistingField: true } as unknown as UpdateCustomerTrafficDTO,
+                ),
+                "ValidationError",
+                400,
+            );
+            assert.deepEqual(calls.update, []);
+        });
+
+        it("rejects a non-numeric customer volume", async () => {
+            const { repository, calls } = createRepository();
+            const service = new CustomerTrafficService(repository);
+
+            await assertApiError(
+                service.update(
+                    1,
+                    { customerVolume: "20" } as unknown as UpdateCustomerTrafficDTO,
+                ),
+                "ValidationError",
+                400,
+            );
+            assert.deepEqual(calls.update, []);
+        });
+
+        it("rejects a negative customer volume", async () => {
+            const { repository, calls } = createRepository();
+            const service = new CustomerTrafficService(repository);
+
+            await assertApiError(
+                service.update(1, { customerVolume: -1 }),
+                "ValidationError",
+                400,
+            );
+            assert.deepEqual(calls.update, []);
+        });
+
+        it("throws not found when the traffic row does not exist", async () => {
+            const { repository } = createRepository({ updateResult: null });
+            const service = new CustomerTrafficService(repository);
+
+            await assertApiError(
+                service.update(999999, { customerVolume: 20 }),
+                "NotFound",
+                404,
+                "Customer traffic not found",
             );
         });
     });

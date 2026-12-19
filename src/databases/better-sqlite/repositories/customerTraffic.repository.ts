@@ -4,6 +4,7 @@ import type {
     CustomerTrafficDTO,
     finalDayDTO,
     startDayDTO,
+    UpdateCustomerTrafficDTO,
 } from "../../../repositories/CustomerTrafficRepository.js";
 import connection from "../connection.js";
 
@@ -64,9 +65,19 @@ export class KnexCustomertrafficRepository implements CustomerTrafficRepository 
         return await connection(this.tableName).where({ id }).del();
     }
 
-    // async update(id: number): Promise<CustomerTraffic | null> {
-
-    // }
+    async update(
+        id: number,
+        data: UpdateCustomerTrafficDTO,
+    ): Promise<CustomerTraffic | null> {
+        const columns: Record<string, unknown> = {};
+        if (data.customerVolume !== undefined)
+            columns.customer_volume = data.customerVolume;
+        const affected = await connection<CustomerTrafficRow>(this.tableName)
+            .where({ id })
+            .update(columns);
+        if (affected <= 0) return null;
+        return this.findById(id);
+    }
 
     async findBetweenDates(
         startDay: startDayDTO,
