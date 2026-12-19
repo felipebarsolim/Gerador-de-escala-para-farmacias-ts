@@ -156,8 +156,8 @@ test("updates a task via PATCH and reads id back by id", async () => {
     //persist confirm
     const getResponse = await fetch(`${baseUrl}/api/tasks/${createdTask.id}`);
     assert.equal(getResponse.status, 200);
-    const fetchedTask = await getResponse.json();
-    assert.equal(fetchedTask.isFinished, true);
+    const fetchedEmployees = await getResponse.json();
+    assert.equal(fetchedEmployees.isFinished, true);
 
     const notfound = await patchJson(`/api/tasks/999999`, {
         isFinished: true,
@@ -176,6 +176,61 @@ test("updates a task via PATCH and reads id back by id", async () => {
 
     const deleteResponse = await fetch(
         `${baseUrl}/api/tasks/${createdTask.id}`,
+        { method: "DELETE" },
+    );
+
+    assert.equal(deleteResponse.status, 200);
+});
+
+test("updates a employee via PATCH and reads id back by id", async () => {
+    const employeeData = {
+        name: "before",
+        role: "manager",
+        id: "10009",
+    };
+
+    const createResponse = await fetch(`${baseUrl}/api/employees`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(employeeData),
+    });
+
+    assert.equal(createResponse.status, 201);
+
+    const createdEmployee = await createResponse.json();
+
+    const patched = await patchJson(`/api/employees/${createdEmployee.id}`, {
+        name: "after",
+    });
+
+    assert.equal(patched.status, 200);
+    assert.equal(patched.body.role, employeeData.role);
+    assert.equal(patched.body.name, "after");
+
+    const getResponse = await fetch(
+        `${baseUrl}/api/employees/${createdEmployee.id}`,
+    );
+    assert.equal(getResponse.status, 200);
+    const fetchedEmployees = await getResponse.json();
+    assert.equal(fetchedEmployees.name, "after");
+
+    const notfound = await patchJson(`/api/employees/999999`, {
+        name: "after",
+    });
+    assert.equal(notfound.status, 404);
+
+    const invalid = await patchJson(`/api/employees/${createdEmployee.id}`, {
+        notExistingField: true,
+    });
+    assert.equal(invalid.status, 400);
+
+    const wrongType = await patchJson(`/api/employees/${createdEmployee.id}`, {
+        name: 123,
+    });
+    assert.equal(wrongType.status, 400);
+
+    const deleteResponse = await fetch(
+        `${baseUrl}/api/employees/${createdEmployee.id}`,
         { method: "DELETE" },
     );
 

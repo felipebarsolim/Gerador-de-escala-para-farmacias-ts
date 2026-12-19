@@ -1,6 +1,7 @@
 import type {
     CreateEmployeeDTO,
     EmployeeRepository,
+    UpdateEmployeeDTO,
 } from "../../../repositories/EmployeeRepository.js";
 import { Employee, type IDailySchedule } from "../../../entities/Employee.js";
 import connection from "../connection.js";
@@ -75,5 +76,19 @@ export class KnexEmployeeRepository implements EmployeeRepository {
 
     async delete(id: string): Promise<number> {
         return await connection(this.tableName).where({ id }).delete();
+    }
+
+    async update(
+        id: string,
+        data: UpdateEmployeeDTO,
+    ): Promise<Employee | null> {
+        const columns: Record<string, unknown> = {};
+        if (data.name !== undefined) columns.name = data.name;
+        if (data.role !== undefined) columns.role = data.role;
+        const affected = await connection<EmployeeRow>(this.tableName)
+            .where({ id })
+            .update(columns);
+        if (affected <= 0) return null;
+        return this.findById(id);
     }
 }

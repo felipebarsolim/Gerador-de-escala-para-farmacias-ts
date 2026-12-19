@@ -6,29 +6,19 @@ export interface CreateEmployeeDTO {
     id: string;
 }
 
+export interface UpdateEmployeeDTO {
+    name?: string;
+    role?: string;
+}
+
 export interface EmployeeRepository {
-    /**
-     * find employee by your id
-     * @param id
-     */
     findById(id: string): Promise<Employee | null>;
 
-    /**
-     * returns all employees saved
-     */
     findAll(): Promise<Employee[]>;
 
-    /**
-     * creates a new employee
-     * @param data
-     */
     create(data: CreateEmployeeDTO): Promise<Employee>;
 
-    //update() implements later
+    update(id: string, data: UpdateEmployeeDTO): Promise<Employee | null>;
 
-    /**
-     * delete employee from database by id
-     * @param id
-     */
     delete(id: string): Promise<number>;
 }
