@@ -303,7 +303,7 @@ describe("ServiceScheduleService", () => {
         assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
     });
 
-    it("assing tasks when customer volume is exactly 30", async () => {
+    it("assign tasks when customer volume is exactly 30", async () => {
         const employees = ["1", "2", "3", "4"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [

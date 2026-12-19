@@ -4,6 +4,7 @@ import { Task } from "../../entities/Task.js";
 import type {
     CreateTaskDTO,
     TaskRepository,
+    UpdateTaskDTO,
 } from "../../repositories/TaskRepository.js";
 import { TaskService } from "../../services/Task.service.js";
 import { assertApiError } from "../helpers/assertApiError.js";
@@ -20,13 +21,17 @@ const validData: CreateTaskDTO = {
 function createRepository(
     options: {
         tasks?: Task[];
+        findByIdResult?: Task | null;
         deleteResult?: number;
+        updateResult?: Task | null;
     } = {},
 ) {
     const calls = {
         create: [] as CreateTaskDTO[],
         findAll: 0,
+        findById: [] as number[],
         delete: [] as number[],
+        update: [] as Array<[number, UpdateTaskDTO]>,
     };
     const repository: TaskRepository = {
         async create(data) {
@@ -37,9 +42,21 @@ function createRepository(
             calls.findAll++;
             return options.tasks ?? [task];
         },
+        async findById(id) {
+            calls.findById.push(id);
+            return options.findByIdResult === undefined
+                ? task
+                : options.findByIdResult;
+        },
         async delete(id) {
             calls.delete.push(id);
             return options.deleteResult ?? 1;
+        },
+        async update(id, data) {
+            calls.update.push([id, data]);
+            return options.updateResult === undefined
+                ? task
+                : options.updateResult;
         },
     };
 
