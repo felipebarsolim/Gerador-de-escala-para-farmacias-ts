@@ -19,6 +19,9 @@ weeklyScheduleRouter.get("/weekly-schedule", (req, res, next) =>
 weeklyScheduleRouter.post("/weekly-schedule", (req, res, next) =>
     weeklyScheduleController.create(req, res, next),
 );
+weeklyScheduleRouter.get("/weekly-schedule/:id", (req, res, next) =>
+    weeklyScheduleController.findById(req, res, next),
+);
 weeklyScheduleRouter.delete("/weekly-schedule/:id", (req, res, next) =>
     weeklyScheduleController.delete(req, res, next),
 );

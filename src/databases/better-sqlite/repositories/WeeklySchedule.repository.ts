@@ -199,4 +199,11 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         const rows = await connection(this.tableName).select("*");
         return rows.map((row) => this.toDomain(row));
     }
+
+    async findById(id: number): Promise<WeeklySchedule | null> {
+        const row = await connection<WeeklyScheduleRow>(this.tableName)
+            .where({ id })
+            .first();
+        return row ? this.toDomain(row) : null;
+    }
 }

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { CreateWeeklyScheduleData } from "../../entities/WeeklySchedule.js";
+import {
+    WeeklySchedule,
+    type CreateWeeklyScheduleData,
+} from "../../entities/WeeklySchedule.js";
 import { WeeklyScheduleController } from "../../controllers/WeeklySchedule.controller.js";
 import type { WeeklyScheduleService } from "../../services/WeeklySchedule.service.js";
 import { ApiError } from "../../utils/APIerror.js";
@@ -20,10 +23,15 @@ const validPayload = [validSchedule];
 
 function createService() {
     const calls: CreateWeeklyScheduleData[][] = [];
+    const findByIdCalls: number[] = [];
     const service = {
         async create(data: CreateWeeklyScheduleData[]) {
             calls.push(data);
             return data;
+        },
+        async findById(id: number) {
+            findByIdCalls.push(id);
+            return new WeeklySchedule(id, 12, 1, [validDay]);
         },
         async getAllData() {
             return [];
@@ -31,7 +39,7 @@ function createService() {
         async delete() {},
     } as unknown as WeeklyScheduleService;
 
-    return { service, calls };
+    return { service, calls, findByIdCalls };
 }
 
 describe("WeeklyScheduleController", () => {
@@ -52,6 +60,35 @@ describe("WeeklyScheduleController", () => {
         ]);
         assert.equal(http.state.statusCode, 201);
         assert.deepEqual(http.errors, []);
+    });
+
+    it("finds a weekly schedule by a valid ID", async () => {
+        const { service, findByIdCalls } = createService();
+        const controller = new WeeklyScheduleController(service);
+        const http = createHttpMocks(undefined, { id: "4" });
+
+        await controller.findById(http.req, http.res, http.next);
+
+        assert.deepEqual(findByIdCalls, [4]);
+        assert.equal(http.state.statusCode, 200);
+        assert.deepEqual(
+            http.state.body,
+            new WeeklySchedule(4, 12, 1, [validDay]),
+        );
+        assert.deepEqual(http.errors, []);
+    });
+
+    it("rejects an invalid ID before calling the service", async () => {
+        const { service, findByIdCalls } = createService();
+        const controller = new WeeklyScheduleController(service);
+        const http = createHttpMocks(undefined, { id: "0" });
+
+        await controller.findById(http.req, http.res, http.next);
+
+        assert.equal(http.errors.length, 1);
+        assert.ok(http.errors[0] instanceof ApiError);
+        assert.equal((http.errors[0] as ApiError).statusCode, 400);
+        assert.deepEqual(findByIdCalls, []);
     });
 
     for (const [description, payload] of [

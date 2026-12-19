@@ -46,6 +46,9 @@ function createService(
         async findBetweenDates() {
             return traffic;
         },
+        async update(id, data) {
+            return new CustomerTraffic(id, 1, 7, data.customerVolume);
+        },
     } as CustomerTrafficRepository;
     const serviceScheduleRepository = {
         async save(
@@ -303,7 +306,7 @@ describe("ServiceScheduleService", () => {
         assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
     });
 
-    it("assing tasks when customer volume is exactly 30", async () => {
+    it("assign tasks when customer volume is exactly 30", async () => {
         const employees = ["1", "2", "3", "4"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [

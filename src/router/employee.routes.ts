@@ -21,5 +21,8 @@ employeeRoutes.get("/employees/:id", (req, res, next) =>
 employeeRoutes.delete("/employees/:id", (req, res, next) =>
     employeeController.delete(req, res, next),
 );
+employeeRoutes.patch("/employees/:id", (req, res, next) =>
+    employeeController.update(req, res, next),
+);
 
 export default employeeRoutes;

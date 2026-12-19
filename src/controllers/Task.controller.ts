@@ -58,4 +58,47 @@ export class TaskController {
             next(err);
         }
     }
+
+    async findById(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const id = Number(req.params.id);
+            if (!Number.isSafeInteger(id)) {
+                throw new ApiError(
+                    `Invalid Params ${req.params.id}`,
+                    "ValidationError",
+                    400,
+                );
+            }
+            const task = await this.taskService.findById(id);
+            res.status(200).json(task);
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async update(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const payload = req.body;
+            const id = Number(req.params.id);
+            if (!Number.isSafeInteger(id)) {
+                throw new ApiError(
+                    `Invalid Params ${req.params.id}`,
+                    "ValidationError",
+                    400,
+                );
+            }
+            const task = await this.taskService.update(id, payload);
+            res.status(200).json(task);
+        } catch (err) {
+            next(err);
+        }
+    }
 }

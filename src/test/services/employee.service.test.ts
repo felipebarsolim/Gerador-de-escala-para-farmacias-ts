@@ -4,6 +4,7 @@ import { Employee } from "../../entities/Employee.js";
 import type {
     CreateEmployeeDTO,
     EmployeeRepository,
+    UpdateEmployeeDTO,
 } from "../../repositories/EmployeeRepository.js";
 import { EmployeeService } from "../../services/employee.service.js";
 import { ApiError } from "../../utils/APIerror.js";
@@ -21,6 +22,7 @@ function createRepository(findByIdResult: Employee | null = employee) {
         findById: [] as string[],
         findAll: 0,
         delete: [] as string[],
+        update: [] as Array<[string, UpdateEmployeeDTO]>,
     };
 
     const repository: EmployeeRepository = {
@@ -39,6 +41,10 @@ function createRepository(findByIdResult: Employee | null = employee) {
         async delete(id) {
             calls.delete.push(id);
             return 1;
+        },
+        async update(id: string, data: UpdateEmployeeDTO) {
+            calls.update.push([id, data]);
+            return employee;
         },
     };
 

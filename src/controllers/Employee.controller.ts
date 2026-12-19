@@ -80,4 +80,33 @@ export class EmployeeController {
             next(err);
         }
     }
+
+    async update(req: Request, res: Response, next: NextFunction) {
+        try {
+            const id = Array.isArray(req.params.id)
+                ? req.params.id[0]
+                : req.params.id;
+            const payload = req.body;
+            const numberId = Number(id);
+            if (!id)
+                throw new ApiError(
+                    "Employee's ID is required",
+                    "ValidationError",
+                    400,
+                );
+
+            if (!Number.isSafeInteger(numberId) || numberId <= 0) {
+                throw new ApiError(
+                    "Employee's ID must be a positive integer",
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            const updated = await this.employeeService.update(id, payload);
+            res.status(200).json(updated);
+        } catch (err) {
+            next(err);
+        }
+    }
 }

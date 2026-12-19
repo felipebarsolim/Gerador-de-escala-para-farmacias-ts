@@ -16,6 +16,15 @@ export class WeeklyScheduleService {
     async create(data: CreateWeeklyScheduleData[]): Promise<WeeklySchedule[]> {
         return await this.weeklyScheduleRepository.create(data);
     }
+    async findById(id: number): Promise<WeeklySchedule> {
+        if (!Number.isSafeInteger(id) || id <= 0)
+            throw new ApiError("Invalid Id", "ValidationError", 400);
+
+        const weeklySchedule = await this.weeklyScheduleRepository.findById(id);
+        if (!weeklySchedule)
+            throw new ApiError("Weekly schedule not found", "NotFound", 404);
+        return weeklySchedule;
+    }
     async delete(id: number): Promise<void> {
         if (id < 0 || !Number.isSafeInteger(id))
             throw new ApiError("Invalid Id", "ValidationError", 400);
