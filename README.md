@@ -19,6 +19,12 @@ Prerequisites: Node.js
 
 ```bash
 npm install
+```
+
+Copy `.env.example` to `.env` in the project root. Set `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` before running the admin seed script; `.env` is ignored by Git.
+
+```bash
 npm run migrate:latest
 npm run dev
 ```
@@ -30,6 +36,7 @@ The `npm run migrate:latest` command applies the migrations to the SQLite databa
 ```bash
 npm test                               # Run the test suite
 npm run check-types                    # Check TypeScript types
+npm run seed:run                        # Run Knex seed files from src/scripts
 npm run migrate:rollback               # Roll back the applied migrations
 npm run migrate:make -- migration_name # Create a new migration
 ```

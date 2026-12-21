@@ -1,0 +1,9 @@
+export interface IPharmacy {
+    id: number;
+    name: string;
+}
+
+export interface PharmacyRepository {
+    create(name: string): Promise<IPharmacy>;
+    findFirst(): Promise<IPharmacy | null>;
+}
