@@ -17,6 +17,13 @@ export class AuthController {
                     "ValidationError",
                     400,
                 );
+            if (typeof email !== "string" || typeof password !== "string") {
+                throw new ApiError(
+                    "Credentials type wrong. Must bto be string",
+                    "ValidationError",
+                    400,
+                );
+            }
             if (email.trim() === "" || password.trim() === "") {
                 throw new ApiError(
                     "Credentials must to be non-empty",
