@@ -1,3 +1,4 @@
+import "../../config/env.js";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import type { Knex } from "knex";
@@ -8,6 +9,7 @@ const projectRoot = path.resolve(
     "..",
     "..",
 );
+const seedsDirectory = path.resolve(projectRoot, "src", "scripts");
 
 const config = {
     test: {
@@ -23,6 +25,11 @@ const config = {
                 "better-sqlite",
                 "migrations",
             ),
+        },
+        seeds: {
+            directory: seedsDirectory,
+            extension: "ts",
+            loadExtensions: [".ts"],
         },
     },
     development: {
@@ -45,6 +52,11 @@ const config = {
                 "better-sqlite",
                 "migrations",
             ),
+        },
+        seeds: {
+            directory: seedsDirectory,
+            extension: "ts",
+            loadExtensions: [".ts"],
         },
     },
 } satisfies Record<string, Knex.Config>;

@@ -1,3 +1,4 @@
+import "../../config/env.js";
 import knex, { type Knex } from "knex";
 import config from "./knexConfig.js";
 
