@@ -16,7 +16,7 @@ export const cors = (req: Request, res: Response, next: NextFunction): void => {
             "Access-Control-Allow-Methods",
             "GET, POST, PATCH, DELETE, OPTIONS",
         );
-        res.setHeader("AAccess-Control-Allow-Headers", "Content-Type");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type");
         res.status(204).end();
         return;
     }
