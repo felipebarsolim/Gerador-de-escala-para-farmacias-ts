@@ -2,7 +2,7 @@ let refreshInFlight: Promise<boolean> | null = null;
 
 const refreshSession = (): Promise<boolean> => {
     if (!refreshInFlight) {
-        fetch("/api/auth/refresh", {
+        refreshInFlight = fetch("/api/auth/refresh", {
             method: "POST",
             credentials: "include",
         })
@@ -12,7 +12,7 @@ const refreshSession = (): Promise<boolean> => {
                 refreshInFlight = null;
             });
     }
-    return refreshInFlight!;
+    return refreshInFlight;
 };
 
 const rawFetch = (path: string, init?: RequestInit): Promise<Response> => {

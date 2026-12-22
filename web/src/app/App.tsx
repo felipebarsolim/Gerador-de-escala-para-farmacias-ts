@@ -6,7 +6,7 @@ import { EmployeesPage } from "../features/employees/EmployeesPage";
 type SessionState = "loading" | "logged in" | "logged out";
 
 export function App() {
-    const [session, setSession] = useState<SessionState>("logged in");
+    const [session, setSession] = useState<SessionState>("loading");
 
     useEffect(() => {
         api("/api/auth/me")
