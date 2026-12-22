@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Server } from "node:http";
+import { authHeaders } from "../helpers/auth.js";
 
 process.env.KNEX_ENV = "test";
 
@@ -30,14 +31,19 @@ before(async () => {
 async function patchJson(path: string, body: unknown) {
     const response = await fetch(`${baseUrl}${path}`, {
         method: "PATCH",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(body),
     });
     return { status: response.status, body: await response.json() };
 }
 
 test("serves API requests and returns not found for unknown routes", async () => {
-    const response = await fetch(`${baseUrl}/api/not-a-route`);
+    const response = await fetch(`${baseUrl}/api/not-a-route`, {
+        headers: authHeaders(),
+    });
 
     assert.equal(response.status, 404);
     assert.equal((await response.json()).type, "NotFoundError");
@@ -51,7 +57,10 @@ test("wires employee routes through the service and SQLite repository", async ()
     };
     const createResponse = await fetch(`${baseUrl}/api/employees`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(employeeData),
     });
 
@@ -63,24 +72,28 @@ test("wires employee routes through the service and SQLite repository", async ()
         isWorking: false,
     });
 
-    const listResponse = await fetch(`${baseUrl}/api/employees`);
+    const listResponse = await fetch(`${baseUrl}/api/employees`, {
+        headers: authHeaders(),
+    });
     assert.equal(listResponse.status, 200);
     assert.deepEqual(await listResponse.json(), [createdEmployee]);
 
     const findResponse = await fetch(
         `${baseUrl}/api/employees/${employeeData.id}`,
+        { headers: authHeaders() },
     );
     assert.equal(findResponse.status, 200);
     assert.deepEqual(await findResponse.json(), createdEmployee);
 
     const deleteResponse = await fetch(
         `${baseUrl}/api/employees/${employeeData.id}`,
-        { method: "DELETE" },
+        { method: "DELETE", headers: authHeaders() },
     );
     assert.equal(deleteResponse.status, 200);
 
     const missingResponse = await fetch(
         `${baseUrl}/api/employees/${employeeData.id}`,
+        { headers: authHeaders() },
     );
     assert.equal(missingResponse.status, 404);
     assert.equal((await missingResponse.json()).message, "Employee not found");
@@ -96,7 +109,10 @@ test("wires task routes through the service and SQLite repository", async () => 
     };
     const createResponse = await fetch(`${baseUrl}/api/tasks`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(taskData),
     });
 
@@ -111,17 +127,21 @@ test("wires task routes through the service and SQLite repository", async () => 
         onGoing: false,
     });
 
-    const listResponse = await fetch(`${baseUrl}/api/tasks`);
+    const listResponse = await fetch(`${baseUrl}/api/tasks`, {
+        headers: authHeaders(),
+    });
     assert.equal(listResponse.status, 200);
     assert.deepEqual(await listResponse.json(), [createdTask]);
 
     const deleteResponse = await fetch(
         `${baseUrl}/api/tasks/${createdTask.id}`,
-        { method: "DELETE" },
+        { method: "DELETE", headers: authHeaders() },
     );
     assert.equal(deleteResponse.status, 200);
 
-    const emptyListResponse = await fetch(`${baseUrl}/api/tasks`);
+    const emptyListResponse = await fetch(`${baseUrl}/api/tasks`, {
+        headers: authHeaders(),
+    });
     assert.equal(emptyListResponse.status, 404);
     assert.equal((await emptyListResponse.json()).type, "NotFound");
 });
@@ -137,7 +157,10 @@ test("updates a task via PATCH and reads id back by id", async () => {
 
     const createResponse = await fetch(`${baseUrl}/api/tasks`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(taskData),
     });
 
@@ -154,7 +177,9 @@ test("updates a task via PATCH and reads id back by id", async () => {
     assert.equal(patched.body.name, taskData.name);
 
     //persist confirm
-    const getResponse = await fetch(`${baseUrl}/api/tasks/${createdTask.id}`);
+    const getResponse = await fetch(`${baseUrl}/api/tasks/${createdTask.id}`, {
+        headers: authHeaders(),
+    });
     assert.equal(getResponse.status, 200);
     const fetchedEmployees = await getResponse.json();
     assert.equal(fetchedEmployees.isFinished, true);
@@ -176,7 +201,7 @@ test("updates a task via PATCH and reads id back by id", async () => {
 
     const deleteResponse = await fetch(
         `${baseUrl}/api/tasks/${createdTask.id}`,
-        { method: "DELETE" },
+        { method: "DELETE", headers: authHeaders() },
     );
 
     assert.equal(deleteResponse.status, 200);
@@ -191,7 +216,10 @@ test("updates a employee via PATCH and reads id back by id", async () => {
 
     const createResponse = await fetch(`${baseUrl}/api/employees`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(employeeData),
     });
 
@@ -209,6 +237,7 @@ test("updates a employee via PATCH and reads id back by id", async () => {
 
     const getResponse = await fetch(
         `${baseUrl}/api/employees/${createdEmployee.id}`,
+        { headers: authHeaders() },
     );
     assert.equal(getResponse.status, 200);
     const fetchedEmployees = await getResponse.json();
@@ -231,7 +260,7 @@ test("updates a employee via PATCH and reads id back by id", async () => {
 
     const deleteResponse = await fetch(
         `${baseUrl}/api/employees/${createdEmployee.id}`,
-        { method: "DELETE" },
+        { method: "DELETE", headers: authHeaders() },
     );
 
     assert.equal(deleteResponse.status, 200);

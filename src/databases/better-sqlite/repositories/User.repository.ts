@@ -32,8 +32,8 @@ export class KnexUserRepository implements UserRepository {
             .insert({
                 name,
                 email,
-                passwordHash,
-                pharmacyId,
+                password_hash: passwordHash,
+                pharmacy_id: pharmacyId,
             })
             .returning("*");
         return this.toDomain(newUser);
@@ -42,6 +42,13 @@ export class KnexUserRepository implements UserRepository {
     async findByEmail(email: string): Promise<IUser | null> {
         const user = await connection<UserRow>(this.tableName)
             .where({ email })
+            .first();
+        return user ? this.toDomain(user) : null;
+    }
+
+    async findById(id: number): Promise<IUser | null> {
+        const user = await connection<UserRow>(this.tableName)
+            .where({ id })
             .first();
         return user ? this.toDomain(user) : null;
     }
