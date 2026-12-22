@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import type { Server } from "node:http";
 
 process.env.KNEX_ENV = "test";
+
 const adminEmail =
     process.env.ADMIN_EMAIL?.trim().toLowerCase() ||
     `auth-integration-${randomUUID()}@example.test`;
@@ -40,13 +41,32 @@ before(async () => {
     baseUrl = `http://127.0.0.1:${address.port}`;
 });
 
-async function postJson(path: string, body: unknown) {
+async function postJson(
+    path: string,
+    body: unknown,
+    extraHeaders: Record<string, string> = {},
+) {
     const response = await fetch(`${baseUrl}${path}`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...extraHeaders,
+        },
         body: JSON.stringify(body),
     });
-    return { status: response.status, body: await response.json() };
+    return {
+        status: response.status,
+        body: await response.json(),
+        headers: response.headers,
+    };
+}
+
+async function cookieFrom(headers: Headers, name: string): Promise<string> {
+    const setCookies = headers
+        .getSetCookie()
+        .find((c) => c.startsWith(`${name}=`));
+    assert.ok(setCookies, `set-cookie ${name} empty`);
+    return setCookies.split(";")[0]!;
 }
 
 test("logs in with valid credentials without returning the password hash", async () => {
@@ -60,6 +80,59 @@ test("logs in with valid credentials without returning the password hash", async
     assert.equal(result.body.name, "ADMIN");
     assert.equal("passwordHash" in result.body, false);
     assert.equal("password_hash" in result.body, false);
+
+    const accessCookie = await cookieFrom(result.headers, "auth_token");
+    const refreshCookie = await cookieFrom(result.headers, "refresh_token");
+    const authenticatedResponse = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { cookie: accessCookie },
+    });
+
+    assert.equal(authenticatedResponse.status, 200);
+    assert.deepEqual(await authenticatedResponse.json(), {
+        id: result.body.id,
+        pharmacyId: result.body.pharmacyId,
+    });
+
+    const refreshed = await postJson(
+        "/api/auth/refresh",
+        {},
+        { cookie: refreshCookie },
+    );
+    assert.equal(refreshed.status, 200);
+    assert.deepEqual(refreshed.body, { ok: true });
+
+    const refreshedAccessCookie = await cookieFrom(
+        refreshed.headers,
+        "auth_token",
+    );
+    const refreshedRefreshCookie = await cookieFrom(
+        refreshed.headers,
+        "refresh_token",
+    );
+    const refreshedAuthResponse = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { cookie: refreshedAccessCookie },
+    });
+    assert.equal(refreshedAuthResponse.status, 200);
+
+    const logout = await postJson(
+        "/api/auth/logout",
+        {},
+        { cookie: refreshedRefreshCookie },
+    );
+    assert.equal(logout.status, 200);
+    assert.deepEqual(logout.body, { ok: true });
+    assert.equal(await cookieFrom(logout.headers, "auth_token"), "auth_token=");
+    assert.equal(
+        await cookieFrom(logout.headers, "refresh_token"),
+        "refresh_token=",
+    );
+
+    const revokedRefresh = await postJson(
+        "/api/auth/refresh",
+        {},
+        { cookie: refreshedRefreshCookie },
+    );
+    assert.equal(revokedRefresh.status, 401);
 });
 
 test("rejects invalid login credentials", async () => {

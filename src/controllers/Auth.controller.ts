@@ -1,6 +1,11 @@
 import { AuthService } from "../services/Auth.service.js";
 import { Request, Response, NextFunction } from "express";
 import { ApiError } from "../utils/APIerror.js";
+import {
+    clearAuthCookies,
+    readCookie,
+    setAuthCookies,
+} from "../utils/cookies.js";
 
 export class AuthController {
     constructor(private readonly authService: AuthService) {}
@@ -33,12 +38,45 @@ export class AuthController {
             }
 
             const user = await this.authService.login(email, password);
+            const session = await this.authService.issueSession(user);
+            setAuthCookies(res, session.accessToken, session.refreshToken);
             res.status(200).json({
                 id: user.id,
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
             });
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async refresh(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const token = readCookie(req, "refresh_token");
+            if (!token)
+                throw new ApiError("Unauthorized Request", "Unauthorized", 401);
+            const session = await this.authService.refresh(token);
+            setAuthCookies(res, session.accessToken, session.refreshToken);
+            res.status(200).json({ ok: true });
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async logout(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            await this.authService.logout(readCookie(req, "refresh_token"));
+            clearAuthCookies(res);
+            res.status(200).json({ ok: true });
         } catch (err) {
             next(err);
         }

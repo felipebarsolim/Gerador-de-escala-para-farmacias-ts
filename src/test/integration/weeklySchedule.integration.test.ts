@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Server } from "node:http";
+import { authHeaders } from "../helpers/auth.js";
 
 process.env.KNEX_ENV = "test";
 
@@ -31,7 +32,10 @@ test("finds a weekly schedule by ID", async () => {
     const employeeId = String(Date.now());
     const employeeResponse = await fetch(`${baseUrl}/api/employees`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify({
             id: employeeId,
             name: "Weekly Schedule Integration Employee",
@@ -62,7 +66,10 @@ test("finds a weekly schedule by ID", async () => {
     ];
     const createResponse = await fetch(`${baseUrl}/api/weekly-schedule`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(weeklyScheduleData),
     });
 
@@ -71,12 +78,14 @@ test("finds a weekly schedule by ID", async () => {
 
     const findResponse = await fetch(
         `${baseUrl}/api/weekly-schedule/${createdSchedule.id}`,
+        { headers: authHeaders() },
     );
     assert.equal(findResponse.status, 200);
     assert.deepEqual(await findResponse.json(), createdSchedule);
 
     const missingResponse = await fetch(
         `${baseUrl}/api/weekly-schedule/999999`,
+        { headers: authHeaders() },
     );
     assert.equal(missingResponse.status, 404);
     assert.equal(

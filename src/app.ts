@@ -7,10 +7,20 @@ import customerTrafficRouter from "./router/customerTraffic.routes.js";
 import weeklyScheduleRouter from "./router/weeklySchedule.routes.js";
 import serviceScheduleRouter from "./router/serviceSchedule.routes.js";
 import authRoutes from "./router/Auth.routes.js";
+import { requireAuth } from "./middlewares/requireAuth.js";
+import { cors } from "./middlewares/cors.js";
 
 const app = express();
 
 app.use(express.json());
+app.use(cors);
+
+app.use("/api/employees", requireAuth);
+app.use("/api/tasks", requireAuth);
+app.use("/api/customer-traffic", requireAuth);
+app.use("/api/weekly-schedule", requireAuth);
+app.use("/api/service-schedule", requireAuth);
+
 app.use("/api", employeeRoutes);
 app.use("/api", taskRouter);
 app.use("/api", customerTrafficRouter);

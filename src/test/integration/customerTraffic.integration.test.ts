@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Server } from "node:http";
+import { authHeaders } from "../helpers/auth.js";
 
 process.env.KNEX_ENV = "test";
 
@@ -30,7 +31,10 @@ before(async () => {
 async function patchJson(path: string, body: unknown) {
     const response = await fetch(`${baseUrl}${path}`, {
         method: "PATCH",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(body),
     });
     return { status: response.status, body: await response.json() };
@@ -47,7 +51,10 @@ test("update customer traffic via PATCH and reads id back by id", async () => {
 
     const createResponse = await fetch(`${baseUrl}/api/customer-traffic`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
         body: JSON.stringify(customerTrafficData),
     });
 
@@ -67,6 +74,7 @@ test("update customer traffic via PATCH and reads id back by id", async () => {
 
     const getResponse = await fetch(
         `${baseUrl}/api/customer-traffic/${createdCustomerTraffic.id}`,
+        { headers: authHeaders() },
     );
 
     assert.equal(getResponse.status, 200);
@@ -96,7 +104,7 @@ test("update customer traffic via PATCH and reads id back by id", async () => {
 
     const deleteResponse = await fetch(
         `${baseUrl}/api/customer-traffic/${createdCustomerTraffic.id}`,
-        { method: "DELETE" },
+        { method: "DELETE", headers: authHeaders() },
     );
     assert.equal(deleteResponse.status, 200);
 });

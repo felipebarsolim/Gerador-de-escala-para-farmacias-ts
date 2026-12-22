@@ -14,4 +14,5 @@ export interface UserRepository {
         pharmacyId: number,
     ): Promise<IUser>;
     findByEmail(email: string): Promise<IUser | null>;
+    findById(id: number): Promise<IUser | null>;
 }
