@@ -58,6 +58,7 @@ export function TasksPage() {
             setRequiredRole("");
             setExpectedDuration("");
             setUrgency("");
+            setCategory("");
             await loadTasks();
         } catch {
             setFormError(
@@ -79,40 +80,38 @@ export function TasksPage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                     />
-                    <label>
-                        Categoria
-                        <input
-                            type="text"
-                            value={category}
-                            onChange={(e) => setCategory(e.target.value)}
-                        />
-                    </label>
-                    <label>
-                        Cargo necessário
-                        <input
-                            type="text"
-                            value={requiredRole}
-                            onChange={(e) => setRequiredRole(e.target.value)}
-                        />
-                    </label>
-                    <label>
-                        Tempo Esperado
-                        <input
-                            type="text"
-                            value={expectedDuration}
-                            onChange={(e) =>
-                                setExpectedDuration(e.target.value)
-                            }
-                        />
-                    </label>
-                    <label>
-                        Urgencia
-                        <input
-                            type="text"
-                            value={urgency}
-                            onChange={(e) => setUrgency(e.target.value)}
-                        />
-                    </label>
+                </label>
+                <label>
+                    Categoria
+                    <input
+                        type="text"
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                    />
+                </label>
+                <label>
+                    Cargo necessário
+                    <input
+                        type="text"
+                        value={requiredRole}
+                        onChange={(e) => setRequiredRole(e.target.value)}
+                    />
+                </label>
+                <label>
+                    Tempo Esperado
+                    <input
+                        type="text"
+                        value={expectedDuration}
+                        onChange={(e) => setExpectedDuration(e.target.value)}
+                    />
+                </label>
+                <label>
+                    Urgencia
+                    <input
+                        type="text"
+                        value={urgency}
+                        onChange={(e) => setUrgency(e.target.value)}
+                    />
                 </label>
                 {formError && <p>{formError}</p>}
                 <button type="submit" disabled={saving}>

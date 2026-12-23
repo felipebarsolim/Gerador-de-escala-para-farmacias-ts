@@ -50,7 +50,7 @@ export class TaskService {
                     400,
                 );
             }
-            if (task[field] !== undefined && task[field].trim() === "") {
+            if (task[field] === undefined || task[field].trim() === "") {
                 throw new ApiError(
                     `${field} must be non-empty`,
                     "ValidationError",
