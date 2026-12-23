@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../shared/api";
 import { LoginPage } from "../features/auth/LoginPage";
 import { EmployeesPage } from "../features/employees/EmployeesPage";
+import { TasksPage } from "../features/tasks/TasksPage";
 
 type SessionState = "loading" | "logged in" | "logged out";
 
@@ -29,6 +30,7 @@ export function App() {
             <h1>Logado</h1>
             <button onClick={handleLogout}>Sair</button>
             <EmployeesPage />
+            <TasksPage />
         </main>
     );
 }

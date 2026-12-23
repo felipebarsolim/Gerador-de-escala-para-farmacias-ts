@@ -10,21 +10,66 @@ export class TaskService {
     constructor(private readonly taskRepository: TaskRepository) {}
 
     async create(task: CreateTaskDTO): Promise<Task> {
-        if (task.name.trim() === "")
-            throw new ApiError("Task name is required", "ValidationError", 400);
-        if (task.requiredRole.trim() === "")
+        const allowedFields = [
+            "name",
+            "category",
+            "urgency",
+            "requiredRole",
+            "expectedDuration",
+        ];
+
+        if (!task || typeof task !== "object") {
             throw new ApiError(
-                "Task required role is a required field",
+                "Request body must be an object",
                 "ValidationError",
                 400,
             );
-        const expectedDuration = Number(task.expectedDuration);
-        if (!Number.isFinite(expectedDuration) || expectedDuration <= 0)
-            throw new ApiError(
-                "Expected Duration must be a positive number",
-                "ValidationError",
-                400,
-            );
+        }
+        const receivedFields = Object.keys(task);
+
+        for (const field of receivedFields) {
+            if (!allowedFields.includes(field)) {
+                throw new ApiError(
+                    `Invalid field ${field}`,
+                    "ValidationError",
+                    400,
+                );
+            }
+        }
+        for (const field of [
+            "name",
+            "category",
+            "urgency",
+            "requiredRole",
+            "expectedDuration",
+        ] as const) {
+            if (task[field] !== undefined && typeof task[field] !== "string") {
+                throw new ApiError(
+                    `${field} must be a string`,
+                    "ValidationError",
+                    400,
+                );
+            }
+            if (task[field] !== undefined && task[field].trim() === "") {
+                throw new ApiError(
+                    `${field} must be non-empty`,
+                    "ValidationError",
+                    400,
+                );
+            }
+            if (
+                field === "expectedDuration" &&
+                task[field] !== undefined &&
+                (!Number.isInteger(Number(task[field])) ||
+                    Number(task[field]) <= 0)
+            ) {
+                throw new ApiError(
+                    `${field} must be a positive integer`,
+                    "ValidationError",
+                    400,
+                );
+            }
+        }
 
         return await this.taskRepository.create(task);
     }
