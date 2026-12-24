@@ -29,6 +29,13 @@ before(async () => {
 });
 
 test("finds a weekly schedule by ID", async () => {
+    const emptySchedulesResponse = await fetch(
+        `${baseUrl}/api/weekly-schedule`,
+        { headers: authHeaders() },
+    );
+    assert.equal(emptySchedulesResponse.status, 200);
+    assert.deepEqual(await emptySchedulesResponse.json(), []);
+
     const employeeId = String(Date.now());
     const employeeResponse = await fetch(`${baseUrl}/api/employees`, {
         method: "POST",
@@ -82,6 +89,56 @@ test("finds a weekly schedule by ID", async () => {
     );
     assert.equal(findResponse.status, 200);
     assert.deepEqual(await findResponse.json(), createdSchedule);
+
+    const replacementPayload = [
+        {
+            month: 12,
+            startDay: 3,
+            daysOfWeek: [
+                {
+                    id: 2,
+                    dayOfWeek: 2,
+                    timeSlot: [
+                        {
+                            id: 2,
+                            hour: 9,
+                            employeeId: [employeeId],
+                        },
+                    ],
+                },
+            ],
+        },
+    ];
+    const replacementResponse = await fetch(`${baseUrl}/api/weekly-schedule`, {
+        method: "POST",
+        headers: {
+            "content-type": "application/json",
+            ...authHeaders(),
+        },
+        body: JSON.stringify(replacementPayload),
+    });
+
+    assert.equal(replacementResponse.status, 201);
+    const [replacedSchedule] = await replacementResponse.json();
+    assert.equal(replacedSchedule.id, createdSchedule.id);
+    assert.equal(replacedSchedule.startDay, 3);
+    assert.deepEqual(replacedSchedule.daysOfWeek, [
+        {
+            id: 2,
+            dayOfWeek: 2,
+            timeSlot: [{ id: 2, hour: 9, employeeId: [employeeId] }],
+        },
+    ]);
+
+    const allSchedulesResponse = await fetch(`${baseUrl}/api/weekly-schedule`, {
+        headers: authHeaders(),
+    });
+    assert.equal(allSchedulesResponse.status, 200);
+    const allSchedules = (await allSchedulesResponse.json()) as Array<{
+        month: number;
+        startDay: number;
+    }>;
+    assert.equal(allSchedules.length, 1);
 
     const missingResponse = await fetch(
         `${baseUrl}/api/weekly-schedule/999999`,

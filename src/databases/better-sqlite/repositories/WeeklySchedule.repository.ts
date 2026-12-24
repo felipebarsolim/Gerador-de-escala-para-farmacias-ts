@@ -157,17 +157,64 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
     }
 
     async create(data: CreateWeeklyScheduleData[]): Promise<WeeklySchedule[]> {
-        const employeeIds = [
-            ...new Set(
-                data.flatMap((item) =>
-                    item.daysOfWeek.flatMap((day) =>
-                        day.timeSlot.flatMap((slot) => slot.employeeId),
-                    ),
-                ),
-            ),
-        ];
+        const submittedWeeks = new Map<
+            number,
+            Array<{ startDay: number; endDay: number }>
+        >();
+        for (const item of data) {
+            const weeksInMonth = submittedWeeks.get(item.month) ?? [];
+            const endDay = item.startDay + 6;
+            if (
+                weeksInMonth.some(
+                    (week) =>
+                        item.startDay <= week.endDay && endDay >= week.startDay,
+                )
+            ) {
+                throw new ApiError(
+                    "Submitted schedules cannot have overlapping 7-day ranges",
+                    "ValidationError",
+                    400,
+                );
+            }
+            weeksInMonth.push({ startDay: item.startDay, endDay });
+            submittedWeeks.set(item.month, weeksInMonth);
+        }
 
         return connection.transaction(async (transaction) => {
+            const existingByWeek = new Map<string, WeeklyScheduleRow[]>();
+            for (const item of data) {
+                const key = `${item.month}:${item.startDay}`;
+                const monthRows = await transaction<WeeklyScheduleRow>(
+                    this.tableName,
+                )
+                    .where({ month: item.month })
+                    .orderBy("id", "asc")
+                    .select("*");
+                const overlappingRows = monthRows.filter(
+                    (row) =>
+                        item.startDay <= row.start_day + 6 &&
+                        item.startDay + 6 >= row.start_day,
+                );
+                existingByWeek.set(key, overlappingRows);
+            }
+
+            const oldEmployeeIds = [...existingByWeek.values()].flatMap(
+                (rows) =>
+                    rows.flatMap((row) =>
+                        parseDaysOfWeek(row.days_of_week).flatMap((day) =>
+                            day.timeSlot.flatMap((slot) => slot.employeeId),
+                        ),
+                    ),
+            );
+            const newEmployeeIds = data.flatMap((item) =>
+                item.daysOfWeek.flatMap((day) =>
+                    day.timeSlot.flatMap((slot) => slot.employeeId),
+                ),
+            );
+            const employeeIds = [
+                ...new Set([...oldEmployeeIds, ...newEmployeeIds]),
+            ];
+
             const isSync = await this.sync(transaction, employeeIds, data);
             if (!isSync) {
                 throw new ApiError(
@@ -177,15 +224,54 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                 );
             }
 
-            const rows = await transaction<WeeklyScheduleRow>(this.tableName)
-                .insert(
-                    data.map((item) => ({
-                        month: item.month,
-                        start_day: item.startDay,
-                        days_of_week: JSON.stringify(item.daysOfWeek),
-                    })),
+            const rows: WeeklyScheduleRow[] = [];
+            for (const item of data) {
+                const key = `${item.month}:${item.startDay}`;
+                const existingRows = existingByWeek.get(key) ?? [];
+                const existing = existingRows[0];
+                const values = {
+                    month: item.month,
+                    start_day: item.startDay,
+                    days_of_week: JSON.stringify(item.daysOfWeek),
+                };
+
+                if (existing) {
+                    const updatedRows = await transaction<WeeklyScheduleRow>(
+                        this.tableName,
+                    )
+                        .where({ id: existing.id })
+                        .update(values)
+                        .returning("*");
+                    const updated = updatedRows[0];
+                    if (!updated) {
+                        throw new Error(
+                            `Could not update weekly schedule ${existing.id}`,
+                        );
+                    }
+                    rows.push(updated);
+
+                    const duplicateIds = existingRows
+                        .slice(1)
+                        .map((row) => row.id);
+                    if (duplicateIds.length > 0) {
+                        await transaction(this.tableName)
+                            .whereIn("id", duplicateIds)
+                            .del();
+                    }
+                    continue;
+                }
+
+                const insertedRows = await transaction<WeeklyScheduleRow>(
+                    this.tableName,
                 )
-                .returning("*");
+                    .insert(values)
+                    .returning("*");
+                const inserted = insertedRows[0];
+                if (!inserted) {
+                    throw new Error("Could not create weekly schedule");
+                }
+                rows.push(inserted);
+            }
 
             return rows.map((row) => this.toDomain(row));
         });

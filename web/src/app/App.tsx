@@ -4,6 +4,8 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { EmployeesPage } from "../features/employees/EmployeesPage";
 import { TasksPage } from "../features/tasks/TasksPage";
 import { CustomerTrafficPage } from "../features/customer-traffic/CustomerTrafficPage";
+import { WeeklySchedulePage } from "../features/weekly-schedule/WeeklySchedulePage";
+import { ServiceSchedulePage } from "../features/service-schedule/ServiceSchedulePage";
 
 type SessionState = "loading" | "logged in" | "logged out";
 
@@ -30,6 +32,8 @@ export function App() {
         <main>
             <h1>Logado</h1>
             <button onClick={handleLogout}>Sair</button>
+            <WeeklySchedulePage />
+            <ServiceSchedulePage />
             <EmployeesPage />
             <TasksPage />
             <CustomerTrafficPage />
