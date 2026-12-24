@@ -3,6 +3,7 @@ import { api } from "../shared/api";
 import { LoginPage } from "../features/auth/LoginPage";
 import { EmployeesPage } from "../features/employees/EmployeesPage";
 import { TasksPage } from "../features/tasks/TasksPage";
+import { CustomerTrafficPage } from "../features/customer-traffic/CustomerTrafficPage";
 
 type SessionState = "loading" | "logged in" | "logged out";
 
@@ -31,6 +32,7 @@ export function App() {
             <button onClick={handleLogout}>Sair</button>
             <EmployeesPage />
             <TasksPage />
+            <CustomerTrafficPage />
         </main>
     );
 }

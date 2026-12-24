@@ -69,6 +69,20 @@ export class TaskService {
                     400,
                 );
             }
+
+            if (
+                (field === "urgency" &&
+                    task[field] !== undefined &&
+                    !Number.isInteger(Number(task[field]))) ||
+                Number(task[field]) < 0 ||
+                Number(task[field]) > 5
+            ) {
+                throw new ApiError(
+                    `${field} must to be between 0 and 5`,
+                    "ValidationError",
+                    400,
+                );
+            }
         }
 
         return await this.taskRepository.create(task);
