@@ -46,7 +46,24 @@ export function CustomerTrafficPage() {
     }
 
     useEffect(() => {
-        loadCustomerTraffic();
+        let isCurrent = true;
+
+        api<CustomerTraffic[]>("/api/customer-traffic")
+            .then((data) => {
+                if (!isCurrent) return;
+                const orderedTraffic = [...data].sort(
+                    (a, b) => a.dayOfWeek - b.dayOfWeek || a.hour - b.hour,
+                );
+                setCustomerTraffic(orderedTraffic);
+                setLoadState("ready");
+            })
+            .catch(() => {
+                if (isCurrent) setLoadState("error");
+            });
+
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     async function handleSubmit(event: React.SubmitEvent) {
@@ -86,12 +103,7 @@ export function CustomerTrafficPage() {
                     <select
                         value={dayOfWeek}
                         onChange={(e) => {
-                            const value = e.target.value;
-                            const index = (
-                                DAY_LABEL as readonly string[]
-                            ).indexOf(value);
-                            if (index === -1) return;
-                            setDayOfWeek(index);
+                            setDayOfWeek(Number(e.target.value));
                         }}
                     >
                         {DAY_LABEL.map((label, index) => (

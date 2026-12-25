@@ -71,14 +71,28 @@ export class TaskService {
             }
 
             if (
-                (field === "urgency" &&
-                    task[field] !== undefined &&
-                    !Number.isInteger(Number(task[field]))) ||
-                Number(task[field]) < 0 ||
-                Number(task[field]) > 5
+                field === "urgency" &&
+                task[field] !== undefined &&
+                (!Number.isInteger(Number(task[field])) ||
+                    Number(task[field]) < 1 ||
+                    Number(task[field]) > 5)
             ) {
                 throw new ApiError(
-                    `${field} must to be between 0 and 5`,
+                    `${field} must be between 1 and 5`,
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            if (
+                field === "category" &&
+                task[field] !== undefined &&
+                !["execução", "financeiro", "treinamento", "técnica"].includes(
+                    task[field],
+                )
+            ) {
+                throw new ApiError(
+                    `${field} must be one of: execução, financeiro, treinamento, técnica`,
                     "ValidationError",
                     400,
                 );

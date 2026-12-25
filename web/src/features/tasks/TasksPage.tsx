@@ -36,7 +36,21 @@ export function TasksPage() {
     }
 
     useEffect(() => {
-        loadTasks();
+        let isCurrent = true;
+
+        api<Task[]>("/api/tasks")
+            .then((tasksData) => {
+                if (!isCurrent) return;
+                setTasks(tasksData);
+                setLoadState("ready");
+            })
+            .catch(() => {
+                if (isCurrent) setLoadState("error");
+            });
+
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     async function handleSubmit(event: React.SubmitEvent) {

@@ -30,7 +30,21 @@ export function EmployeesPage() {
     }
 
     useEffect(() => {
-        loadEmployees();
+        let isCurrent = true;
+
+        api<Employee[]>("/api/employees")
+            .then((employeesData) => {
+                if (!isCurrent) return;
+                setEmployees(employeesData);
+                setLoadState("ready");
+            })
+            .catch(() => {
+                if (isCurrent) setLoadState("error");
+            });
+
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     async function handleSubmit(event: React.FormEvent) {

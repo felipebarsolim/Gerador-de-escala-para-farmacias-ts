@@ -46,8 +46,10 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     onChange={(e) => setPassword(e.target.value)}
                 />
             </label>
+            <button type="submit" disabled={loading}>
+                Entrar
+            </button>
             {error && <p>{error}</p>}
-            <button type="submit" disabled={loading}></button>
         </form>
     );
 }
