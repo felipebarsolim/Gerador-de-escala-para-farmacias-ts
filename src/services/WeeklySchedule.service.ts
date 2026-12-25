@@ -8,10 +8,7 @@ export class WeeklyScheduleService {
         private readonly weeklyScheduleRepository: WeeklyScheduleRepository,
     ) {}
     async getAllData(): Promise<WeeklySchedule[]> {
-        const data = await this.weeklyScheduleRepository.getAllData();
-        if (data.length === 0)
-            throw new ApiError("No data found", "NotFound", 404);
-        return data;
+        return await this.weeklyScheduleRepository.getAllData();
     }
     async create(data: CreateWeeklyScheduleData[]): Promise<WeeklySchedule[]> {
         return await this.weeklyScheduleRepository.create(data);

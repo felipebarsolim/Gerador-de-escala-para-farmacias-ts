@@ -77,22 +77,32 @@ describe("TaskService", () => {
             [
                 "a blank task name",
                 { ...validData, name: " " },
-                "Task name is required",
+                "name must be non-empty",
             ],
             [
                 "a blank required role",
                 { ...validData, requiredRole: " " },
-                "Task required role is a required field",
+                "requiredRole must be non-empty",
             ],
             [
                 "a zero duration",
                 { ...validData, expectedDuration: "0" },
-                "Expected Duration must be a positive number",
+                "expectedDuration must be a positive integer",
+            ],
+            [
+                "a negative duration",
+                { ...validData, expectedDuration: "-13" },
+                "expectedDuration must be a positive integer",
+            ],
+            [
+                "a fractional duration",
+                { ...validData, expectedDuration: "1.5" },
+                "expectedDuration must be a positive integer",
             ],
             [
                 "a non-numeric duration",
                 { ...validData, expectedDuration: "invalid" },
-                "Expected Duration must be a positive number",
+                "expectedDuration must be a positive integer",
             ],
         ];
 
