@@ -152,6 +152,13 @@ export class ServiceScheduleService {
 
                 if (availableEmployees.length <= 3) continue;
 
+                /**
+                 * To be implemented later: break time
+                 * The client must specify the break
+                 * time in the frontend main settings
+                 */
+                if (hour === 13 || hour === 15 || hour === 16) continue;
+
                 for (const employee of availableEmployees) {
                     if (assignedThisHour >= assignableCount) break;
 
@@ -174,6 +181,20 @@ export class ServiceScheduleService {
                             Number(task.expectedDuration) * 60 * 60 * 1000,
                     );
                     pendingTasks.splice(pendingTasks.indexOf(task), 1);
+
+                    /**
+                     * Implemented later: team meetings
+                     * the client must specify what types
+                     * os team meetings they have in
+                     * frontend main settings
+                     */
+                    if (
+                        task.name === "Momento Farma" ||
+                        task.name === "Momento Super" ||
+                        task.name === "Reunião de PED" ||
+                        task.name === "Reunião de Liderança"
+                    )
+                        break;
                     assignedThisHour++;
                 }
             }
