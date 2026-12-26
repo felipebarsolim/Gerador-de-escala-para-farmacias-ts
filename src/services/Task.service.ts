@@ -9,7 +9,7 @@ import { ApiError } from "../utils/APIerror.js";
 export class TaskService {
     constructor(private readonly taskRepository: TaskRepository) {}
 
-    async create(task: CreateTaskDTO): Promise<Task> {
+    async create(pharmacyId: number, task: CreateTaskDTO): Promise<Task> {
         const allowedFields = [
             "name",
             "category",
@@ -99,30 +99,34 @@ export class TaskService {
             }
         }
 
-        return await this.taskRepository.create(task);
+        return await this.taskRepository.create(pharmacyId, task);
     }
 
-    async findAll(): Promise<Task[]> {
-        const tasks = await this.taskRepository.findAll();
+    async findAll(pharmacyId: number): Promise<Task[]> {
+        const tasks = await this.taskRepository.findAll(pharmacyId);
         if (tasks.length === 0)
             throw new ApiError("No data founded", "NotFound", 404);
         return tasks;
     }
 
-    async findById(id: number): Promise<Task> {
-        const task = await this.taskRepository.findById(id);
+    async findById(pharmacyId: number, id: number): Promise<Task> {
+        const task = await this.taskRepository.findById(pharmacyId, id);
         if (!task) throw new ApiError("Task not found", "NotFound", 404);
         return task;
     }
 
-    async delete(id: number): Promise<void> {
-        const affectedLines = await this.taskRepository.delete(id);
+    async delete(pharmacyId: number, id: number): Promise<void> {
+        const affectedLines = await this.taskRepository.delete(pharmacyId, id);
         if (affectedLines <= 0)
             throw new ApiError("Task not found", "NotFound", 404);
         return;
     }
 
-    async update(id: number, data: UpdateTaskDTO): Promise<Task | null> {
+    async update(
+        pharmacyId: number,
+        id: number,
+        data: UpdateTaskDTO,
+    ): Promise<Task | null> {
         const allowedFields = [
             "name",
             "category",
@@ -205,7 +209,7 @@ export class TaskService {
             throw new ApiError("isFinished must be a boolean");
         }
 
-        const updated = await this.taskRepository.update(id, data);
+        const updated = await this.taskRepository.update(pharmacyId, id, data);
         if (!updated) throw new ApiError("Task not found", "NotFound", 404);
         return updated;
     }

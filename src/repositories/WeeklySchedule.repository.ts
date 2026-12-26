@@ -4,8 +4,11 @@ import type {
 } from "../entities/WeeklySchedule.js";
 
 export interface WeeklyScheduleRepository {
-    getAllData(): Promise<WeeklySchedule[]>;
-    create(data: CreateWeeklyScheduleData[]): Promise<WeeklySchedule[]>;
-    delete(id: number): Promise<number>;
-    findById(id: number): Promise<WeeklySchedule | null>;
+    getAllData(pharmacyId: number): Promise<WeeklySchedule[]>;
+    create(
+        pharmacyId: number,
+        data: CreateWeeklyScheduleData[],
+    ): Promise<WeeklySchedule[]>;
+    delete(pharmacyId: number, id: number): Promise<number>;
+    findById(pharmacyId: number, id: number): Promise<WeeklySchedule | null>;
 }

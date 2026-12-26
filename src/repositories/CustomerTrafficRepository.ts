@@ -13,17 +13,22 @@ export interface UpdateCustomerTrafficDTO {
 }
 
 export interface CustomerTrafficRepository {
-    create(data: CustomerTrafficDTO[]): Promise<CustomerTraffic[]>;
-    delete(id: number): Promise<number>;
+    create(
+        pharmacyId: number,
+        data: CustomerTrafficDTO[],
+    ): Promise<CustomerTraffic[]>;
+    delete(pharmacyId: number, id: number): Promise<number>;
     update(
+        pharmacyId: number,
         id: number,
         data: UpdateCustomerTrafficDTO,
     ): Promise<CustomerTraffic | null>;
-    findAll(): Promise<CustomerTraffic[]>;
-    findById(id: number): Promise<CustomerTraffic | null>;
+    findAll(pharmacyId: number): Promise<CustomerTraffic[]>;
+    findById(pharmacyId: number, id: number): Promise<CustomerTraffic | null>;
     findBetweenDates(
+        pharmacyId: number,
         startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<CustomerTraffic[] | null>;
-    findByHour(hour: number): Promise<CustomerTraffic[]>;
+    findByHour(pharmacyId: number, hour: number): Promise<CustomerTraffic[]>;
 }

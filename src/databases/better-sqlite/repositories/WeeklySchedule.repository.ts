@@ -14,6 +14,7 @@ interface WeeklyScheduleRow {
     month: number;
     start_day: number;
     days_of_week: string | IDayOfWeek[];
+    pharmacy_id: number;
 }
 
 function isTimeSlot(value: unknown): value is IDayOfWeek["timeSlot"][number] {
@@ -66,6 +67,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
     }
 
     private async sync(
+        pharmacyId: number,
         transaction: Knex.Transaction,
         employeeId: string[],
         weeklyScheduleArray: CreateWeeklyScheduleData[],
@@ -140,12 +142,13 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
 
         const existingEmployees = await transaction("employees")
             .select("id")
+            .where({ pharmacy_id: pharmacyId })
             .whereIn("id", employeeIds);
         if (existingEmployees.length !== employeeIds.length) return false;
 
         for (const id of employeeIds) {
             await transaction("employees")
-                .where({ id })
+                .where({ id, pharmacy_id: pharmacyId })
                 .update({
                     weekly_schedule: JSON.stringify(
                         schedulesByEmployee.get(id),
@@ -156,7 +159,10 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         return true;
     }
 
-    async create(data: CreateWeeklyScheduleData[]): Promise<WeeklySchedule[]> {
+    async create(
+        pharmacyId: number,
+        data: CreateWeeklyScheduleData[],
+    ): Promise<WeeklySchedule[]> {
         const submittedWeeks = new Map<
             number,
             Array<{ startDay: number; endDay: number }>
@@ -187,7 +193,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                 const monthRows = await transaction<WeeklyScheduleRow>(
                     this.tableName,
                 )
-                    .where({ month: item.month })
+                    .where({ month: item.month, pharmacy_id: pharmacyId })
                     .orderBy("id", "asc")
                     .select("*");
                 const overlappingRows = monthRows.filter(
@@ -215,7 +221,12 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                 ...new Set([...oldEmployeeIds, ...newEmployeeIds]),
             ];
 
-            const isSync = await this.sync(transaction, employeeIds, data);
+            const isSync = await this.sync(
+                pharmacyId,
+                transaction,
+                employeeIds,
+                data,
+            );
             if (!isSync) {
                 throw new ApiError(
                     "some employee id has wrong syntax or don´t exists",
@@ -233,13 +244,14 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                     month: item.month,
                     start_day: item.startDay,
                     days_of_week: JSON.stringify(item.daysOfWeek),
+                    pharmacy_id: pharmacyId,
                 };
 
                 if (existing) {
                     const updatedRows = await transaction<WeeklyScheduleRow>(
                         this.tableName,
                     )
-                        .where({ id: existing.id })
+                        .where({ id: existing.id, pharmacy_id: pharmacyId })
                         .update(values)
                         .returning("*");
                     const updated = updatedRows[0];
@@ -255,6 +267,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                         .map((row) => row.id);
                     if (duplicateIds.length > 0) {
                         await transaction(this.tableName)
+                            .where({ pharmacy_id: pharmacyId })
                             .whereIn("id", duplicateIds)
                             .del();
                     }
@@ -277,18 +290,25 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         });
     }
 
-    async delete(id: number): Promise<number> {
-        return await connection(this.tableName).where("id", id).del();
+    async delete(pharmacyId: number, id: number): Promise<number> {
+        return await connection(this.tableName)
+            .where({ id, pharmacy_id: pharmacyId })
+            .del();
     }
 
-    async getAllData(): Promise<WeeklySchedule[]> {
-        const rows = await connection(this.tableName).select("*");
+    async getAllData(pharmacyId: number): Promise<WeeklySchedule[]> {
+        const rows = await connection(this.tableName)
+            .where({ pharmacy_id: pharmacyId })
+            .select("*");
         return rows.map((row) => this.toDomain(row));
     }
 
-    async findById(id: number): Promise<WeeklySchedule | null> {
+    async findById(
+        pharmacyId: number,
+        id: number,
+    ): Promise<WeeklySchedule | null> {
         const row = await connection<WeeklyScheduleRow>(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .first();
         return row ? this.toDomain(row) : null;
     }

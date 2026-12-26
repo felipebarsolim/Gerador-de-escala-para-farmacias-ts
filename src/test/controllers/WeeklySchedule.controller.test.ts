@@ -22,15 +22,15 @@ const validSchedule = {
 const validPayload = [validSchedule];
 
 function createService() {
-    const calls: CreateWeeklyScheduleData[][] = [];
-    const findByIdCalls: number[] = [];
+    const calls: Array<[number, CreateWeeklyScheduleData[]]> = [];
+    const findByIdCalls: Array<[number, number]> = [];
     const service = {
-        async create(data: CreateWeeklyScheduleData[]) {
-            calls.push(data);
+        async create(pharmacyId: number, data: CreateWeeklyScheduleData[]) {
+            calls.push([pharmacyId, data]);
             return data;
         },
-        async findById(id: number) {
-            findByIdCalls.push(id);
+        async findById(pharmacyId: number, id: number) {
+            findByIdCalls.push([pharmacyId, id]);
             return new WeeklySchedule(id, 12, 1, [validDay]);
         },
         async getAllData() {
@@ -52,11 +52,14 @@ describe("WeeklyScheduleController", () => {
 
         assert.equal(calls.length, 1);
         assert.deepEqual(calls[0], [
-            {
-                month: 12,
-                startDay: 1,
-                daysOfWeek: [validDay],
-            },
+            7,
+            [
+                {
+                    month: 12,
+                    startDay: 1,
+                    daysOfWeek: [validDay],
+                },
+            ],
         ]);
         assert.equal(http.state.statusCode, 201);
         assert.deepEqual(http.errors, []);
@@ -69,7 +72,7 @@ describe("WeeklyScheduleController", () => {
 
         await controller.findById(http.req, http.res, http.next);
 
-        assert.deepEqual(findByIdCalls, [4]);
+        assert.deepEqual(findByIdCalls, [[7, 4]]);
         assert.equal(http.state.statusCode, 200);
         assert.deepEqual(
             http.state.body,

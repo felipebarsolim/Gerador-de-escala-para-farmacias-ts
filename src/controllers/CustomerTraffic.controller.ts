@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { CustomerTrafficService } from "../services/customerTraffic.service.js";
 import type { startDayDTO } from "../repositories/CustomerTrafficRepository.js";
 import { ApiError } from "../utils/APIerror.js";
+import { getPharmacyId } from "../middlewares/requireAuth.js";
 
 function parseIntegerParam(
     value: string | string[] | undefined,
@@ -47,8 +48,10 @@ export class CustomerTrafficController {
                     "ValidationError",
                     400,
                 );
-            const customerTraffic =
-                await this.customerTrafficService.create(data);
+            const customerTraffic = await this.customerTrafficService.create(
+                getPharmacyId(req),
+                data,
+            );
             res.status(201).json(customerTraffic);
         } catch (err) {
             next(err);
@@ -67,7 +70,7 @@ export class CustomerTrafficController {
                 1,
                 Number.MAX_SAFE_INTEGER,
             );
-            await this.customerTrafficService.delete(id);
+            await this.customerTrafficService.delete(getPharmacyId(req), id);
             res.status(200).json();
         } catch (err) {
             next(err);
@@ -75,12 +78,14 @@ export class CustomerTrafficController {
     }
 
     async findAll(
-        _req: Request,
+        req: Request,
         res: Response,
         next: NextFunction,
     ): Promise<void> {
         try {
-            const customerTraffic = await this.customerTrafficService.findAll();
+            const customerTraffic = await this.customerTrafficService.findAll(
+                getPharmacyId(req),
+            );
             res.status(200).json(customerTraffic);
         } catch (err) {
             next(err);
@@ -99,8 +104,10 @@ export class CustomerTrafficController {
                 1,
                 Number.MAX_SAFE_INTEGER,
             );
-            const customerTraffic =
-                await this.customerTrafficService.findById(id);
+            const customerTraffic = await this.customerTrafficService.findById(
+                getPharmacyId(req),
+                id,
+            );
             res.status(200).json(customerTraffic);
         } catch (err) {
             next(err);
@@ -115,7 +122,10 @@ export class CustomerTrafficController {
         try {
             const hour = parseIntegerParam(req.params.hour, "hour", 7, 23);
             const customerTraffic =
-                await this.customerTrafficService.findByHour(hour);
+                await this.customerTrafficService.findByHour(
+                    getPharmacyId(req),
+                    hour,
+                );
             res.status(200).json(customerTraffic);
         } catch (err) {
             next(err);
@@ -149,6 +159,7 @@ export class CustomerTrafficController {
 
             const customerTraffic =
                 await this.customerTrafficService.findBetweenDates(
+                    getPharmacyId(req),
                     startDay,
                     finalDay,
                 );
@@ -173,6 +184,7 @@ export class CustomerTrafficController {
 
             const payload = req.body;
             const updated = await this.customerTrafficService.update(
+                getPharmacyId(req),
                 id,
                 payload,
             );

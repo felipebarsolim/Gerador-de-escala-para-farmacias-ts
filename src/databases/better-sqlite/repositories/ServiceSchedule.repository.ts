@@ -10,6 +10,7 @@ interface ServiceScheduleRow {
     id: number;
     day: number;
     service: string | IServices[];
+    pharmacy_id: number;
 }
 
 function isService(value: unknown): value is IServices {
@@ -50,6 +51,7 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
     }
 
     async save(
+        pharmacyId: number,
         serviceSchedule: ServiceSchedule[],
         startDay: number,
         finalDay: number,
@@ -64,6 +66,7 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
 
         return connection.transaction(async (trx) => {
             await trx(this.tableName)
+                .where({ pharmacy_id: pharmacyId })
                 .whereBetween("day", [startDay, finalDay])
                 .del();
             const rows = await trx(this.tableName)
@@ -71,6 +74,7 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
                     serviceSchedule.map((schedule) => ({
                         day: schedule.day,
                         service: JSON.stringify(schedule.service),
+                        pharmacy_id: pharmacyId,
                     })),
                 )
                 .returning("*");
@@ -79,16 +83,16 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
         });
     }
 
-    async getAllData(): Promise<ServiceSchedule[]> {
-        const rows = await connection<ServiceScheduleRow>(
-            this.tableName,
-        ).select("*");
+    async getAllData(pharmacyId: number): Promise<ServiceSchedule[]> {
+        const rows = await connection<ServiceScheduleRow>(this.tableName)
+            .where({ pharmacy_id: pharmacyId })
+            .select("*");
         return rows.map((row) => this.toDomain(row));
     }
 
-    async getById(id: number): Promise<ServiceSchedule> {
+    async getById(pharmacyId: number, id: number): Promise<ServiceSchedule> {
         const row = await connection<ServiceScheduleRow>(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .first();
         if (!row) {
             throw new ApiError("Service schedule not found", "NotFound", 404);
@@ -97,9 +101,9 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
         return this.toDomain(row);
     }
 
-    async getByDate(day: number): Promise<ServiceSchedule> {
+    async getByDate(pharmacyId: number, day: number): Promise<ServiceSchedule> {
         const row = await connection<ServiceScheduleRow>(this.tableName)
-            .where({ day })
+            .where({ day, pharmacy_id: pharmacyId })
             .first();
         if (!row) {
             throw new ApiError("Service schedule not found", "NotFound", 404);
@@ -108,11 +112,15 @@ export class KnexServiceScheduleRepository implements ServiceScheduleRepository 
         return this.toDomain(row);
     }
 
-    async delete(id: number): Promise<number> {
-        return connection(this.tableName).where({ id }).del();
+    async delete(pharmacyId: number, id: number): Promise<number> {
+        return connection(this.tableName)
+            .where({ id, pharmacy_id: pharmacyId })
+            .del();
     }
 
-    async deleteByDay(day: number): Promise<number> {
-        return await connection(this.tableName).where("day", day).del();
+    async deleteByDay(pharmacyId: number, day: number): Promise<number> {
+        return await connection(this.tableName)
+            .where({ day, pharmacy_id: pharmacyId })
+            .del();
     }
 }

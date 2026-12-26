@@ -18,13 +18,13 @@ const taskBody: CreateTaskDTO = {
 
 function createService(createError?: Error) {
     const calls = {
-        create: [] as CreateTaskDTO[],
+        create: [] as Array<[number, CreateTaskDTO]>,
         findAll: 0,
-        delete: [] as number[],
+        delete: [] as Array<[number, number]>,
     };
     const service = {
-        async create(data: CreateTaskDTO) {
-            calls.create.push(data);
+        async create(pharmacyId: number, data: CreateTaskDTO) {
+            calls.create.push([pharmacyId, data]);
             if (createError) throw createError;
             return task;
         },
@@ -32,8 +32,8 @@ function createService(createError?: Error) {
             calls.findAll++;
             return [task];
         },
-        async delete(id: number) {
-            calls.delete.push(id);
+        async delete(pharmacyId: number, id: number) {
+            calls.delete.push([pharmacyId, id]);
         },
     } as unknown as TaskService;
 
@@ -48,7 +48,7 @@ describe("TaskController", () => {
 
         await controller.create(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.create, [taskBody]);
+        assert.deepEqual(calls.create, [[7, taskBody]]);
         assert.equal(http.state.statusCode, 201);
         assert.equal(http.state.body, task);
         assert.deepEqual(http.errors, []);
@@ -85,7 +85,7 @@ describe("TaskController", () => {
 
         await controller.delete(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.delete, [1]);
+        assert.deepEqual(calls.delete, [[7, 1]]);
         assert.equal(http.state.statusCode, 200);
         assert.deepEqual(http.errors, []);
     });

@@ -12,6 +12,7 @@ interface EmployeeRow {
     role: string;
     weekly_schedule: string;
     is_working: boolean | number;
+    pharmacy_id: number;
 }
 
 function isDailySchedule(value: unknown): value is IDailySchedule {
@@ -49,36 +50,45 @@ export class KnexEmployeeRepository implements EmployeeRepository {
         );
     }
 
-    async findById(id: string): Promise<Employee | null> {
+    async findById(pharmacyId: number, id: string): Promise<Employee | null> {
         const row = await connection<EmployeeRow>(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .first();
 
         return row ? this.toDomain(row) : null;
     }
 
-    async findAll(): Promise<Employee[]> {
-        const rows = await connection<EmployeeRow>(this.tableName).select();
+    async findAll(pharmacyId: number): Promise<Employee[]> {
+        const rows = await connection<EmployeeRow>(this.tableName)
+            .where({ pharmacy_id: pharmacyId })
+            .select();
         return rows.map((row) => this.toDomain(row));
     }
 
-    async create(data: CreateEmployeeDTO): Promise<Employee> {
+    async create(
+        pharmacyId: number,
+        data: CreateEmployeeDTO,
+    ): Promise<Employee> {
         await connection(this.tableName).insert({
             id: data.id,
             name: data.name,
             role: data.role,
             weekly_schedule: JSON.stringify([]),
             is_working: false,
+            pharmacy_id: pharmacyId,
         });
 
         return new Employee(data.id, data.name, data.role);
     }
 
-    async delete(id: string): Promise<number> {
-        return await connection(this.tableName).where({ id }).delete();
+    async delete(pharmacyId: number, id: string): Promise<number> {
+        return await connection(this.tableName)
+            .where({ id, pharmacy_id: pharmacyId })
+            .delete();
     }
 
     async update(
+        pharmacyId: number,
         id: string,
         data: UpdateEmployeeDTO,
     ): Promise<Employee | null> {
@@ -86,9 +96,9 @@ export class KnexEmployeeRepository implements EmployeeRepository {
         if (data.name !== undefined) columns.name = data.name;
         if (data.role !== undefined) columns.role = data.role;
         const affected = await connection<EmployeeRow>(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .update(columns);
         if (affected <= 0) return null;
-        return this.findById(id);
+        return this.findById(pharmacyId, id);
     }
 }

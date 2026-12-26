@@ -14,6 +14,10 @@ let baseUrl: string;
 
 before(async () => {
     await connection.migrate.latest();
+    await connection("pharmacies")
+        .insert({ id: 1, name: "Integration Test Pharmacy" })
+        .onConflict("id")
+        .ignore();
     const testServer = app.listen(0);
     server = testServer;
     await new Promise<void>((resolve, reject) => {

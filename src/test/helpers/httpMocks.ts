@@ -26,7 +26,7 @@ export function createHttpMocks(
     };
 
     return {
-        req: { body, params } as unknown as Request,
+        req: { body, params, auth: { pharmacyId: 7 } } as unknown as Request,
         res: response as unknown as Response,
         next: ((error?: unknown) => {
             if (error !== undefined) errors.push(error);

@@ -10,31 +10,31 @@ const schedule = new ServiceSchedule(1, 1, []);
 
 function createService() {
     const calls = {
-        create: [] as Array<[number, number]>,
+        create: [] as Array<[number, number, number]>,
         getAllData: 0,
-        getById: [] as number[],
-        getByDate: [] as number[],
-        delete: [] as number[],
+        getById: [] as Array<[number, number]>,
+        getByDate: [] as Array<[number, number]>,
+        delete: [] as Array<[number, number]>,
     };
     const service = {
-        async create(startDay: number, finalDay: number) {
-            calls.create.push([startDay, finalDay]);
+        async create(pharmacyId: number, startDay: number, finalDay: number) {
+            calls.create.push([pharmacyId, startDay, finalDay]);
             return [schedule];
         },
         async getAllData() {
             calls.getAllData++;
             return [schedule];
         },
-        async getById(id: number) {
-            calls.getById.push(id);
+        async getById(pharmacyId: number, id: number) {
+            calls.getById.push([pharmacyId, id]);
             return schedule;
         },
-        async getByDate(day: number) {
-            calls.getByDate.push(day);
+        async getByDate(pharmacyId: number, day: number) {
+            calls.getByDate.push([pharmacyId, day]);
             return schedule;
         },
-        async delete(id: number) {
-            calls.delete.push(id);
+        async delete(pharmacyId: number, id: number) {
+            calls.delete.push([pharmacyId, id]);
         },
     } as unknown as ServiceScheduleService;
 
@@ -49,7 +49,7 @@ describe("ServiceScheduleController", () => {
 
         await controller.create(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.create, [[1, 3]]);
+        assert.deepEqual(calls.create, [[7, 1, 3]]);
         assert.equal(http.state.statusCode, 201);
         assert.deepEqual(http.state.body, [schedule]);
         assert.deepEqual(http.errors, []);
@@ -94,7 +94,7 @@ describe("ServiceScheduleController", () => {
 
         await controller.getById(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.getById, [1]);
+        assert.deepEqual(calls.getById, [[7, 1]]);
         assert.equal(http.state.statusCode, 200);
         assert.equal(http.state.body, schedule);
     });

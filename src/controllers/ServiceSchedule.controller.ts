@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import type { startDayDTO } from "../repositories/CustomerTrafficRepository.js";
 import { ServiceScheduleService } from "../services/ServiceSchedule.service.js";
 import { ApiError } from "../utils/APIerror.js";
+import { getPharmacyId } from "../middlewares/requireAuth.js";
 
 function parseIntegerParam(
     value: string | string[] | undefined,
@@ -80,6 +81,7 @@ export class ServiceScheduleController {
             }
 
             const schedule = await this.serviceScheduleService.create(
+                getPharmacyId(req),
                 startDay,
                 finalDay,
             );
@@ -90,12 +92,14 @@ export class ServiceScheduleController {
     }
 
     async getAllData(
-        _req: Request,
+        req: Request,
         res: Response,
         next: NextFunction,
     ): Promise<void> {
         try {
-            const schedules = await this.serviceScheduleService.getAllData();
+            const schedules = await this.serviceScheduleService.getAllData(
+                getPharmacyId(req),
+            );
             res.status(200).json(schedules);
         } catch (err) {
             next(err);
@@ -114,7 +118,10 @@ export class ServiceScheduleController {
                 1,
                 Number.MAX_SAFE_INTEGER,
             );
-            const schedule = await this.serviceScheduleService.getById(id);
+            const schedule = await this.serviceScheduleService.getById(
+                getPharmacyId(req),
+                id,
+            );
             res.status(200).json(schedule);
         } catch (err) {
             next(err);
@@ -128,7 +135,10 @@ export class ServiceScheduleController {
     ): Promise<void> {
         try {
             const day = parseIntegerParam(req.params.day, "day", 0, 6);
-            const schedule = await this.serviceScheduleService.getByDate(day);
+            const schedule = await this.serviceScheduleService.getByDate(
+                getPharmacyId(req),
+                day,
+            );
             res.status(200).json(schedule);
         } catch (err) {
             next(err);
@@ -147,7 +157,7 @@ export class ServiceScheduleController {
                 1,
                 Number.MAX_SAFE_INTEGER,
             );
-            await this.serviceScheduleService.delete(id);
+            await this.serviceScheduleService.delete(getPharmacyId(req), id);
             res.status(200).json();
         } catch (err) {
             next(err);
@@ -161,7 +171,10 @@ export class ServiceScheduleController {
     ): Promise<void> {
         try {
             const day = parseIntegerParam(req.params.day, "day", 0, 6);
-            await this.serviceScheduleService.deleteByDay(day);
+            await this.serviceScheduleService.deleteByDay(
+                getPharmacyId(req),
+                day,
+            );
             res.status(200).json();
         } catch (err) {
             next(err);

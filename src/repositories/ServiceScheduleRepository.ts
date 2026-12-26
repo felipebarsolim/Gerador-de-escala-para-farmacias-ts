@@ -8,14 +8,15 @@ export interface CreateServiceScheduleDTO {
 }
 
 export interface ServiceScheduleRepository {
-    getAllData(): Promise<ServiceSchedule[]>;
-    getByDate(day: number): Promise<ServiceSchedule>;
-    getById(id: number): Promise<ServiceSchedule>;
+    getAllData(pharmacyId: number): Promise<ServiceSchedule[]>;
+    getByDate(pharmacyId: number, day: number): Promise<ServiceSchedule>;
+    getById(pharmacyId: number, id: number): Promise<ServiceSchedule>;
     save(
+        pharmacyId: number,
         serviceSchedule: ServiceSchedule[],
         startDay: number,
         finalDay: number,
     ): Promise<ServiceSchedule[]>;
-    delete(id: number): Promise<number>;
-    deleteByDay(day: number): Promise<number>;
+    delete(pharmacyId: number, id: number): Promise<number>;
+    deleteByDay(pharmacyId: number, day: number): Promise<number>;
 }

@@ -20,35 +20,39 @@ const trafficBatch: CustomerTrafficDTO[] = [
 
 function createService(options: { rangeError?: Error } = {}) {
     const calls = {
-        create: [] as CustomerTrafficDTO[][],
-        delete: [] as number[],
+        create: [] as Array<[number, CustomerTrafficDTO[]]>,
+        delete: [] as Array<[number, number]>,
         findAll: 0,
-        findById: [] as number[],
-        findByHour: [] as number[],
-        findBetweenDates: [] as Array<[startDayDTO, finalDayDTO]>,
+        findById: [] as Array<[number, number]>,
+        findByHour: [] as Array<[number, number]>,
+        findBetweenDates: [] as Array<[number, startDayDTO, finalDayDTO]>,
     };
     const service = {
-        async create(data: CustomerTrafficDTO[]) {
-            calls.create.push(data);
+        async create(pharmacyId: number, data: CustomerTrafficDTO[]) {
+            calls.create.push([pharmacyId, data]);
             return [traffic, otherTraffic];
         },
-        async delete(id: number) {
-            calls.delete.push(id);
+        async delete(pharmacyId: number, id: number) {
+            calls.delete.push([pharmacyId, id]);
         },
         async findAll() {
             calls.findAll++;
             return [traffic, otherTraffic];
         },
-        async findById(id: number) {
-            calls.findById.push(id);
+        async findById(pharmacyId: number, id: number) {
+            calls.findById.push([pharmacyId, id]);
             return traffic;
         },
-        async findByHour(hour: number) {
-            calls.findByHour.push(hour);
+        async findByHour(pharmacyId: number, hour: number) {
+            calls.findByHour.push([pharmacyId, hour]);
             return [traffic, otherTraffic];
         },
-        async findBetweenDates(startDay: startDayDTO, finalDay: finalDayDTO) {
-            calls.findBetweenDates.push([startDay, finalDay]);
+        async findBetweenDates(
+            pharmacyId: number,
+            startDay: startDayDTO,
+            finalDay: finalDayDTO,
+        ) {
+            calls.findBetweenDates.push([pharmacyId, startDay, finalDay]);
             if (options.rangeError) throw options.rangeError;
             return [traffic, otherTraffic];
         },
@@ -65,7 +69,7 @@ describe("CustomerTrafficController", () => {
 
         await controller.create(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.create, [trafficBatch]);
+        assert.deepEqual(calls.create, [[7, trafficBatch]]);
         assert.equal(http.state.statusCode, 201);
         assert.deepEqual(http.state.body, [traffic, otherTraffic]);
         assert.deepEqual(http.errors, []);
@@ -103,7 +107,7 @@ describe("CustomerTrafficController", () => {
 
         await controller.delete(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.delete, [1]);
+        assert.deepEqual(calls.delete, [[7, 1]]);
         assert.equal(http.state.statusCode, 200);
         assert.deepEqual(http.errors, []);
     });
@@ -127,7 +131,7 @@ describe("CustomerTrafficController", () => {
 
         await controller.findById(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.findById, [1]);
+        assert.deepEqual(calls.findById, [[7, 1]]);
         assert.equal(http.state.statusCode, 200);
         assert.equal(http.state.body, traffic);
     });
@@ -151,7 +155,7 @@ describe("CustomerTrafficController", () => {
 
         await controller.findByHour(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.findByHour, [8]);
+        assert.deepEqual(calls.findByHour, [[7, 8]]);
         assert.equal(http.state.statusCode, 200);
         assert.deepEqual(http.state.body, [traffic, otherTraffic]);
     });
@@ -178,7 +182,7 @@ describe("CustomerTrafficController", () => {
 
         await controller.findBetweenDates(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.findBetweenDates, [[1, 3]]);
+        assert.deepEqual(calls.findBetweenDates, [[7, 1, 3]]);
         assert.equal(http.state.statusCode, 200);
         assert.deepEqual(http.state.body, [traffic, otherTraffic]);
     });

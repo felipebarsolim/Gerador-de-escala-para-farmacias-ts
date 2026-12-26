@@ -1,6 +1,7 @@
 import { TaskService } from "../services/Task.service.js";
 import { Request, Response, NextFunction } from "express";
 import { ApiError } from "../utils/APIerror.js";
+import { getPharmacyId } from "../middlewares/requireAuth.js";
 
 export class TaskController {
     constructor(private readonly taskService: TaskService) {}
@@ -13,7 +14,7 @@ export class TaskController {
         try {
             const { name, urgency, requiredRole, category, expectedDuration } =
                 req.body;
-            const newTask = await this.taskService.create({
+            const newTask = await this.taskService.create(getPharmacyId(req), {
                 name,
                 urgency,
                 requiredRole,
@@ -27,12 +28,12 @@ export class TaskController {
     }
 
     async findAll(
-        _req: Request,
+        req: Request,
         res: Response,
         next: NextFunction,
     ): Promise<void> {
         try {
-            const tasks = await this.taskService.findAll();
+            const tasks = await this.taskService.findAll(getPharmacyId(req));
             res.status(200).json(tasks);
         } catch (err) {
             next(err);
@@ -52,7 +53,7 @@ export class TaskController {
                     "ValidationError",
                     400,
                 );
-            await this.taskService.delete(id);
+            await this.taskService.delete(getPharmacyId(req), id);
             res.status(200).json();
         } catch (err) {
             next(err);
@@ -73,7 +74,10 @@ export class TaskController {
                     400,
                 );
             }
-            const task = await this.taskService.findById(id);
+            const task = await this.taskService.findById(
+                getPharmacyId(req),
+                id,
+            );
             res.status(200).json(task);
         } catch (err) {
             next(err);
@@ -95,7 +99,11 @@ export class TaskController {
                     400,
                 );
             }
-            const task = await this.taskService.update(id, payload);
+            const task = await this.taskService.update(
+                getPharmacyId(req),
+                id,
+                payload,
+            );
             res.status(200).json(task);
         } catch (err) {
             next(err);

@@ -6,6 +6,7 @@ import type {
 } from "../entities/WeeklySchedule.js";
 import { WeeklyScheduleService } from "../services/WeeklySchedule.service.js";
 import { ApiError } from "../utils/APIerror.js";
+import { getPharmacyId } from "../middlewares/requireAuth.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -132,12 +133,14 @@ export class WeeklyScheduleController {
     ) {}
 
     async getAllData(
-        _req: Request,
+        req: Request,
         res: Response,
         next: NextFunction,
     ): Promise<void> {
         try {
-            const payload = await this.weeklyScheduleService.getAllData();
+            const payload = await this.weeklyScheduleService.getAllData(
+                getPharmacyId(req),
+            );
             res.status(200).json(payload);
         } catch (err) {
             next(err);
@@ -151,7 +154,10 @@ export class WeeklyScheduleController {
     ): Promise<void> {
         try {
             const data = parseWeeklySchedules(req.body);
-            const payload = await this.weeklyScheduleService.create(data);
+            const payload = await this.weeklyScheduleService.create(
+                getPharmacyId(req),
+                data,
+            );
             res.status(201).json(payload);
         } catch (err) {
             next(err);
@@ -179,8 +185,10 @@ export class WeeklyScheduleController {
                 );
             }
 
-            const weeklySchedule =
-                await this.weeklyScheduleService.findById(id);
+            const weeklySchedule = await this.weeklyScheduleService.findById(
+                getPharmacyId(req),
+                id,
+            );
             res.status(200).json(weeklySchedule);
         } catch (err) {
             next(err);
@@ -208,7 +216,7 @@ export class WeeklyScheduleController {
                 );
             }
 
-            await this.weeklyScheduleService.delete(id);
+            await this.weeklyScheduleService.delete(getPharmacyId(req), id);
             res.status(200).json();
         } catch (err) {
             next(err);

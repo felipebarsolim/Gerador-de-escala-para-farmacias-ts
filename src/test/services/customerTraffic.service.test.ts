@@ -27,43 +27,43 @@ function createRepository(
     } = {},
 ) {
     const calls = {
-        create: [] as CustomerTrafficDTO[][],
-        delete: [] as number[],
-        findAll: 0,
-        findById: [] as number[],
-        findByHour: [] as number[],
-        findBetweenDates: [] as Array<[number, number]>,
-        update: [] as Array<[number, UpdateCustomerTrafficDTO]>,
+        create: [] as Array<[number, CustomerTrafficDTO[]]>,
+        delete: [] as Array<[number, number]>,
+        findAll: [] as number[],
+        findById: [] as Array<[number, number]>,
+        findByHour: [] as Array<[number, number]>,
+        findBetweenDates: [] as Array<[number, number, number]>,
+        update: [] as Array<[number, number, UpdateCustomerTrafficDTO]>,
     };
     const repository: CustomerTrafficRepository = {
-        async create(data) {
-            calls.create.push(data);
+        async create(pharmacyId, data) {
+            calls.create.push([pharmacyId, data]);
             return [traffic, otherTraffic];
         },
-        async delete(id) {
-            calls.delete.push(id);
+        async delete(pharmacyId, id) {
+            calls.delete.push([pharmacyId, id]);
             return options.deleteResult ?? 1;
         },
-        async findAll() {
-            calls.findAll++;
+        async findAll(pharmacyId) {
+            calls.findAll.push(pharmacyId);
             return options.traffic ?? [traffic, otherTraffic];
         },
-        async findById(id) {
-            calls.findById.push(id);
+        async findById(pharmacyId, id) {
+            calls.findById.push([pharmacyId, id]);
             return options.byId === undefined ? traffic : options.byId;
         },
-        async findBetweenDates(startDay, finalDay) {
-            calls.findBetweenDates.push([startDay, finalDay]);
+        async findBetweenDates(pharmacyId, startDay, finalDay) {
+            calls.findBetweenDates.push([pharmacyId, startDay, finalDay]);
             return options.betweenDays === undefined
                 ? [traffic, otherTraffic]
                 : options.betweenDays;
         },
-        async findByHour(hour) {
-            calls.findByHour.push(hour);
+        async findByHour(pharmacyId, hour) {
+            calls.findByHour.push([pharmacyId, hour]);
             return options.byHour ?? [traffic, otherTraffic];
         },
-        async update(id, data) {
-            calls.update.push([id, data]);
+        async update(pharmacyId, id, data) {
+            calls.update.push([pharmacyId, id, data]);
             return options.updateResult === undefined
                 ? new CustomerTraffic(
                       id,
@@ -84,11 +84,11 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository();
             const service = new CustomerTrafficService(repository);
 
-            assert.deepEqual(await service.create(batch), [
+            assert.deepEqual(await service.create(7, batch), [
                 traffic,
                 otherTraffic,
             ]);
-            assert.deepEqual(calls.create, [batch]);
+            assert.deepEqual(calls.create, [[7, batch]]);
         });
 
         const invalidBatches: Array<[string, CustomerTrafficDTO[]]> = [
@@ -118,7 +118,7 @@ describe("CustomerTrafficService", () => {
                 const service = new CustomerTrafficService(repository);
 
                 await assertApiError(
-                    service.create(data),
+                    service.create(7, data),
                     "ValidationError",
                     400,
                 );
@@ -132,8 +132,8 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository();
             const service = new CustomerTrafficService(repository);
 
-            await service.delete(1);
-            assert.deepEqual(calls.delete, [1]);
+            await service.delete(7, 1);
+            assert.deepEqual(calls.delete, [[7, 1]]);
         });
 
         it("throws not found when no row was deleted", async () => {
@@ -141,7 +141,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.delete(1),
+                service.delete(7, 1),
                 "NotFound",
                 404,
                 "Customer Traffic not found",
@@ -154,10 +154,12 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository();
             const service = new CustomerTrafficService(repository);
 
-            const updated = await service.update(1, { customerVolume: 20 });
+            const updated = await service.update(7, 1, {
+                customerVolume: 20,
+            });
 
             assert.equal(updated.customerVolume, 20);
-            assert.deepEqual(calls.update, [[1, { customerVolume: 20 }]]);
+            assert.deepEqual(calls.update, [[7, 1, { customerVolume: 20 }]]);
         });
 
         it("rejects an invalid field before updating", async () => {
@@ -165,7 +167,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.update(1, {
+                service.update(7, 1, {
                     notExistingField: true,
                 } as unknown as UpdateCustomerTrafficDTO),
                 "ValidationError",
@@ -179,7 +181,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.update(1, {
+                service.update(7, 1, {
                     customerVolume: "20",
                 } as unknown as UpdateCustomerTrafficDTO),
                 "ValidationError",
@@ -193,7 +195,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.update(1, { customerVolume: -1 }),
+                service.update(7, 1, { customerVolume: -1 }),
                 "ValidationError",
                 400,
             );
@@ -205,7 +207,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.update(999999, { customerVolume: 20 }),
+                service.update(7, 999999, { customerVolume: 20 }),
                 "NotFound",
                 404,
                 "Customer traffic not found",
@@ -218,8 +220,8 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository();
             const service = new CustomerTrafficService(repository);
 
-            assert.deepEqual(await service.findAll(), [traffic, otherTraffic]);
-            assert.equal(calls.findAll, 1);
+            assert.deepEqual(await service.findAll(7), [traffic, otherTraffic]);
+            assert.deepEqual(calls.findAll, [7]);
         });
 
         it("throws not found when the repository is empty", async () => {
@@ -227,7 +229,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.findAll(),
+                service.findAll(7),
                 "NotFound",
                 404,
                 "Customer Traffic data is empty",
@@ -240,15 +242,15 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository({ byId: traffic });
             const service = new CustomerTrafficService(repository);
 
-            assert.equal(await service.findById(1), traffic);
-            assert.deepEqual(calls.findById, [1]);
+            assert.equal(await service.findById(7, 1), traffic);
+            assert.deepEqual(calls.findById, [[7, 1]]);
         });
 
         it("throws not found when the ID is missing", async () => {
             const { repository } = createRepository({ byId: null });
             const service = new CustomerTrafficService(repository);
 
-            await assertApiError(service.findById(1), "NotFound", 404);
+            await assertApiError(service.findById(7, 1), "NotFound", 404);
         });
     });
 
@@ -259,18 +261,18 @@ describe("CustomerTrafficService", () => {
             });
             const service = new CustomerTrafficService(repository);
 
-            assert.deepEqual(await service.findByHour(7), [
+            assert.deepEqual(await service.findByHour(7, 7), [
                 traffic,
                 otherTraffic,
             ]);
-            assert.deepEqual(calls.findByHour, [7]);
+            assert.deepEqual(calls.findByHour, [[7, 7]]);
         });
 
         it("throws not found when no rows match the hour", async () => {
             const { repository } = createRepository({ byHour: [] });
             const service = new CustomerTrafficService(repository);
 
-            await assertApiError(service.findByHour(7), "NotFound", 404);
+            await assertApiError(service.findByHour(7, 7), "NotFound", 404);
         });
     });
 
@@ -279,11 +281,11 @@ describe("CustomerTrafficService", () => {
             const { repository, calls } = createRepository();
             const service = new CustomerTrafficService(repository);
 
-            assert.deepEqual(await service.findBetweenDates(1, 3), [
+            assert.deepEqual(await service.findBetweenDates(7, 1, 3), [
                 traffic,
                 otherTraffic,
             ]);
-            assert.deepEqual(calls.findBetweenDates, [[1, 3]]);
+            assert.deepEqual(calls.findBetweenDates, [[7, 1, 3]]);
         });
 
         it("rejects a reversed day range before querying", async () => {
@@ -291,7 +293,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.findBetweenDates(4, 2),
+                service.findBetweenDates(7, 4, 2),
                 "ValidationError",
                 400,
             );
@@ -303,7 +305,7 @@ describe("CustomerTrafficService", () => {
             const service = new CustomerTrafficService(repository);
 
             await assertApiError(
-                service.findBetweenDates(1, 3),
+                service.findBetweenDates(7, 1, 3),
                 "NotFound",
                 404,
             );

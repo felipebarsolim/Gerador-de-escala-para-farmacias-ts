@@ -19,9 +19,13 @@ export interface UpdateTaskDTO {
 }
 
 export interface TaskRepository {
-    create(task: CreateTaskDTO): Promise<Task>;
-    findAll(): Promise<Task[]>;
-    findById(id: number): Promise<Task | null>;
-    delete(id: number): Promise<number>;
-    update(id: number, data: UpdateTaskDTO): Promise<Task | null>;
+    create(pharmacyId: number, task: CreateTaskDTO): Promise<Task>;
+    findAll(pharmacyId: number): Promise<Task[]>;
+    findById(pharmacyId: number, id: number): Promise<Task | null>;
+    delete(pharmacyId: number, id: number): Promise<number>;
+    update(
+        pharmacyId: number,
+        id: number,
+        data: UpdateTaskDTO,
+    ): Promise<Task | null>;
 }

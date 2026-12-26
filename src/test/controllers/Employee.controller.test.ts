@@ -16,26 +16,26 @@ const employeeBody: CreateEmployeeDTO = {
 
 function createService() {
     const calls = {
-        create: [] as CreateEmployeeDTO[],
+        create: [] as Array<[number, CreateEmployeeDTO]>,
         findAll: 0,
-        findById: [] as string[],
-        delete: [] as string[],
+        findById: [] as Array<[number, string]>,
+        delete: [] as Array<[number, string]>,
     };
     const service = {
-        async create(data: CreateEmployeeDTO) {
-            calls.create.push(data);
+        async create(pharmacyId: number, data: CreateEmployeeDTO) {
+            calls.create.push([pharmacyId, data]);
             return employee;
         },
         async findAll() {
             calls.findAll++;
             return [employee];
         },
-        async findById(id: string) {
-            calls.findById.push(id);
+        async findById(pharmacyId: number, id: string) {
+            calls.findById.push([pharmacyId, id]);
             return employee;
         },
-        async delete(id: string) {
-            calls.delete.push(id);
+        async delete(pharmacyId: number, id: string) {
+            calls.delete.push([pharmacyId, id]);
         },
     } as unknown as EmployeeService;
 
@@ -50,7 +50,7 @@ describe("EmployeeController", () => {
 
         await controller.create(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.create, [employeeBody]);
+        assert.deepEqual(calls.create, [[7, employeeBody]]);
         assert.equal(http.state.statusCode, 201);
         assert.equal(http.state.body, employee);
         assert.deepEqual(http.errors, []);
@@ -75,7 +75,7 @@ describe("EmployeeController", () => {
 
         await controller.findById(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.findById, ["123"]);
+        assert.deepEqual(calls.findById, [[7, "123"]]);
         assert.equal(http.state.statusCode, 200);
         assert.equal(http.state.body, employee);
     });
@@ -100,7 +100,7 @@ describe("EmployeeController", () => {
 
         await controller.delete(http.req, http.res, http.next);
 
-        assert.deepEqual(calls.delete, ["123"]);
+        assert.deepEqual(calls.delete, [[7, "123"]]);
         assert.equal(http.state.statusCode, 200);
         assert.deepEqual(http.errors, []);
     });

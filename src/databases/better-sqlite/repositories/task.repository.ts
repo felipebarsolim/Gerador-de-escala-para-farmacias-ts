@@ -14,6 +14,7 @@ interface TaskRow {
     expected_duration: string;
     category: TaskCategory;
     is_finished: boolean;
+    pharmacy_id: number;
 }
 
 export class KnexTaskRepository implements TaskRepository {
@@ -30,12 +31,14 @@ export class KnexTaskRepository implements TaskRepository {
         );
     }
 
-    async findAll(): Promise<Task[]> {
-        const rows = await connection<TaskRow>(this.tableName).select("*");
+    async findAll(pharmacyId: number): Promise<Task[]> {
+        const rows = await connection<TaskRow>(this.tableName)
+            .where({ pharmacy_id: pharmacyId })
+            .select("*");
         return rows.map((row) => this.toDomain(row));
     }
 
-    async create(data: CreateTaskDTO): Promise<Task> {
+    async create(pharmacyId: number, data: CreateTaskDTO): Promise<Task> {
         const [newTask] = await connection(this.tableName)
             .insert({
                 name: data.name,
@@ -43,25 +46,32 @@ export class KnexTaskRepository implements TaskRepository {
                 required_role: data.requiredRole,
                 urgency: data.urgency,
                 expected_duration: data.expectedDuration,
+                pharmacy_id: pharmacyId,
             })
             .returning("*");
 
         return this.toDomain(newTask);
     }
 
-    async delete(id: number): Promise<number> {
-        return await connection(this.tableName).where({ id }).del();
+    async delete(pharmacyId: number, id: number): Promise<number> {
+        return await connection(this.tableName)
+            .where({ id, pharmacy_id: pharmacyId })
+            .del();
     }
 
-    async findById(id: number): Promise<Task | null> {
+    async findById(pharmacyId: number, id: number): Promise<Task | null> {
         const row = await connection<TaskRow>(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .first();
 
         return row ? this.toDomain(row) : null;
     }
 
-    async update(id: number, data: UpdateTaskDTO): Promise<Task | null> {
+    async update(
+        pharmacyId: number,
+        id: number,
+        data: UpdateTaskDTO,
+    ): Promise<Task | null> {
         const columns: Record<string, unknown> = {};
         if (data.name !== undefined) columns.name = data.name;
         if (data.category !== undefined) columns.category = data.category;
@@ -74,9 +84,9 @@ export class KnexTaskRepository implements TaskRepository {
             columns.is_finished = data.isFinished;
 
         const affected = await connection(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .update(columns);
         if (affected <= 0) return null;
-        return this.findById(id);
+        return this.findById(pharmacyId, id);
     }
 }

@@ -21,3 +21,10 @@ export const requireAuth = (
     req.auth = payload;
     next();
 };
+
+export const getPharmacyId = (req: AuthenticatedRequest): number => {
+    if (!req.auth) {
+        throw new ApiError("Unauthorized Request", "Unauthorized", 401);
+    }
+    return req.auth.pharmacyId;
+};
