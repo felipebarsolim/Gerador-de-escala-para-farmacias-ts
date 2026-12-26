@@ -9,11 +9,13 @@ import serviceScheduleRouter from "./router/serviceSchedule.routes.js";
 import authRoutes from "./router/Auth.routes.js";
 import { requireAuth } from "./middlewares/requireAuth.js";
 import { cors } from "./middlewares/cors.js";
+import { requestLogger } from "./middlewares/request-logger.js";
 
 const app = express();
 
 app.use(express.json());
 app.use(cors);
+app.use(requestLogger);
 
 app.use("/api/employees", requireAuth);
 app.use("/api/tasks", requireAuth);
