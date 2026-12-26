@@ -13,6 +13,7 @@ interface CustomerTrafficRow {
     day_of_week: number;
     hour: number;
     customer_volume: number;
+    pharmacy_id: number;
 }
 
 export class KnexCustomertrafficRepository implements CustomerTrafficRepository {
@@ -26,46 +27,59 @@ export class KnexCustomertrafficRepository implements CustomerTrafficRepository 
         );
     }
 
-    async create(data: CustomerTrafficDTO[]): Promise<CustomerTraffic[]> {
+    async create(
+        pharmacyId: number,
+        data: CustomerTrafficDTO[],
+    ): Promise<CustomerTraffic[]> {
         const rows = await connection<CustomerTrafficRow>(this.tableName)
             .insert(
                 data.map((item) => ({
                     day_of_week: item.dayOfWeek,
                     hour: item.hour,
                     customer_volume: item.customerVolume,
+                    pharmacy_id: pharmacyId,
                 })),
             )
             .returning("*");
         return rows.map((row) => this.toDomain(row));
     }
 
-    async findAll(): Promise<CustomerTraffic[]> {
-        const rows = await connection<CustomerTrafficRow>(
-            this.tableName,
-        ).select("*");
+    async findAll(pharmacyId: number): Promise<CustomerTraffic[]> {
+        const rows = await connection<CustomerTrafficRow>(this.tableName)
+            .where({ pharmacy_id: pharmacyId })
+            .select("*");
         return rows.map((row) => this.toDomain(row));
     }
 
-    async findByHour(hour: number): Promise<CustomerTraffic[]> {
+    async findByHour(
+        pharmacyId: number,
+        hour: number,
+    ): Promise<CustomerTraffic[]> {
         const rows = await connection<CustomerTrafficRow>(this.tableName)
-            .where("hour", hour)
+            .where({ hour, pharmacy_id: pharmacyId })
             .orderBy("day_of_week", "asc");
 
         return rows.map((row) => this.toDomain(row));
     }
 
-    async findById(id: number): Promise<CustomerTraffic | null> {
+    async findById(
+        pharmacyId: number,
+        id: number,
+    ): Promise<CustomerTraffic | null> {
         const row = await connection<CustomerTrafficRow>(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .first();
         return row ? this.toDomain(row) : null;
     }
 
-    async delete(id: number): Promise<number> {
-        return await connection(this.tableName).where({ id }).del();
+    async delete(pharmacyId: number, id: number): Promise<number> {
+        return await connection(this.tableName)
+            .where({ id, pharmacy_id: pharmacyId })
+            .del();
     }
 
     async update(
+        pharmacyId: number,
         id: number,
         data: UpdateCustomerTrafficDTO,
     ): Promise<CustomerTraffic | null> {
@@ -73,19 +87,20 @@ export class KnexCustomertrafficRepository implements CustomerTrafficRepository 
         if (data.customerVolume !== undefined)
             columns.customer_volume = data.customerVolume;
         const affected = await connection<CustomerTrafficRow>(this.tableName)
-            .where({ id })
+            .where({ id, pharmacy_id: pharmacyId })
             .update(columns);
         if (affected <= 0) return null;
-        return this.findById(id);
+        return this.findById(pharmacyId, id);
     }
 
     async findBetweenDates(
+        pharmacyId: number,
         startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<CustomerTraffic[] | null> {
-        const rows = await connection<CustomerTrafficRow>(
-            this.tableName,
-        ).whereBetween("day_of_week", [startDay, finalDay]);
+        const rows = await connection<CustomerTrafficRow>(this.tableName)
+            .where({ pharmacy_id: pharmacyId })
+            .whereBetween("day_of_week", [startDay, finalDay]);
         if (rows.length === 0) return null;
         return rows.map((row) => this.toDomain(row));
     }

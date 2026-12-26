@@ -27,33 +27,33 @@ function createRepository(
     } = {},
 ) {
     const calls = {
-        create: [] as CreateTaskDTO[],
+        create: [] as Array<[number, CreateTaskDTO]>,
         findAll: 0,
-        findById: [] as number[],
-        delete: [] as number[],
-        update: [] as Array<[number, UpdateTaskDTO]>,
+        findById: [] as Array<[number, number]>,
+        delete: [] as Array<[number, number]>,
+        update: [] as Array<[number, number, UpdateTaskDTO]>,
     };
     const repository: TaskRepository = {
-        async create(data) {
-            calls.create.push(data);
+        async create(pharmacyId, data) {
+            calls.create.push([pharmacyId, data]);
             return task;
         },
         async findAll() {
             calls.findAll++;
             return options.tasks ?? [task];
         },
-        async findById(id) {
-            calls.findById.push(id);
+        async findById(pharmacyId, id) {
+            calls.findById.push([pharmacyId, id]);
             return options.findByIdResult === undefined
                 ? task
                 : options.findByIdResult;
         },
-        async delete(id) {
-            calls.delete.push(id);
+        async delete(pharmacyId, id) {
+            calls.delete.push([pharmacyId, id]);
             return options.deleteResult ?? 1;
         },
-        async update(id, data) {
-            calls.update.push([id, data]);
+        async update(pharmacyId, id, data) {
+            calls.update.push([pharmacyId, id, data]);
             return options.updateResult === undefined
                 ? task
                 : options.updateResult;
@@ -69,8 +69,8 @@ describe("TaskService", () => {
             const { repository, calls } = createRepository();
             const service = new TaskService(repository);
 
-            assert.equal(await service.create(validData), task);
-            assert.deepEqual(calls.create, [validData]);
+            assert.equal(await service.create(7, validData), task);
+            assert.deepEqual(calls.create, [[7, validData]]);
         });
 
         const invalidInputs: Array<[string, CreateTaskDTO, string]> = [
@@ -112,7 +112,7 @@ describe("TaskService", () => {
                 const service = new TaskService(repository);
 
                 await assertApiError(
-                    service.create(data),
+                    service.create(7, data),
                     "ValidationError",
                     400,
                     message,
@@ -127,7 +127,7 @@ describe("TaskService", () => {
             const { repository, calls } = createRepository();
             const service = new TaskService(repository);
 
-            assert.deepEqual(await service.findAll(), [task]);
+            assert.deepEqual(await service.findAll(7), [task]);
             assert.equal(calls.findAll, 1);
         });
 
@@ -136,7 +136,7 @@ describe("TaskService", () => {
             const service = new TaskService(repository);
 
             await assertApiError(
-                service.findAll(),
+                service.findAll(7),
                 "NotFound",
                 404,
                 "No data founded",
@@ -149,8 +149,8 @@ describe("TaskService", () => {
             const { repository, calls } = createRepository();
             const service = new TaskService(repository);
 
-            await service.delete(1);
-            assert.deepEqual(calls.delete, [1]);
+            await service.delete(7, 1);
+            assert.deepEqual(calls.delete, [[7, 1]]);
         });
 
         it("throws not found when no task was deleted", async () => {
@@ -158,7 +158,7 @@ describe("TaskService", () => {
             const service = new TaskService(repository);
 
             await assertApiError(
-                service.delete(1),
+                service.delete(7, 1),
                 "NotFound",
                 404,
                 "Task not found",

@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { EmployeeService } from "../services/employee.service.js";
 import { ApiError } from "../utils/APIerror.js";
+import { getPharmacyId } from "../middlewares/requireAuth.js";
 
 export class EmployeeController {
     constructor(private readonly employeeService: EmployeeService) {}
@@ -12,11 +13,14 @@ export class EmployeeController {
     ): Promise<void> {
         try {
             const { name, role, id } = req.body;
-            const employee = await this.employeeService.create({
-                name,
-                role,
-                id,
-            });
+            const employee = await this.employeeService.create(
+                getPharmacyId(req),
+                {
+                    name,
+                    role,
+                    id,
+                },
+            );
             res.status(201).json(employee);
         } catch (err) {
             next(err);
@@ -24,12 +28,14 @@ export class EmployeeController {
     }
 
     async findAll(
-        _req: Request,
+        req: Request,
         res: Response,
         next: NextFunction,
     ): Promise<void> {
         try {
-            const employees = await this.employeeService.findAll();
+            const employees = await this.employeeService.findAll(
+                getPharmacyId(req),
+            );
             res.status(200).json(employees);
         } catch (err) {
             next(err);
@@ -52,7 +58,10 @@ export class EmployeeController {
                     400,
                 );
             }
-            const employee = await this.employeeService.findById(id);
+            const employee = await this.employeeService.findById(
+                getPharmacyId(req),
+                id,
+            );
             res.status(200).json(employee);
         } catch (err) {
             next(err);
@@ -74,7 +83,7 @@ export class EmployeeController {
                     "ValidationError",
                     400,
                 );
-            await this.employeeService.delete(id);
+            await this.employeeService.delete(getPharmacyId(req), id);
             res.status(200).json();
         } catch (err) {
             next(err);
@@ -103,7 +112,11 @@ export class EmployeeController {
                 );
             }
 
-            const updated = await this.employeeService.update(id, payload);
+            const updated = await this.employeeService.update(
+                getPharmacyId(req),
+                id,
+                payload,
+            );
             res.status(200).json(updated);
         } catch (err) {
             next(err);

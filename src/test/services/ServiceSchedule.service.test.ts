@@ -17,16 +17,19 @@ function createService(
 ) {
     const savedSchedules: ServiceSchedule[][] = [];
     const savedRanges: Array<[number, number]> = [];
+    const repositoryPharmacyIds: number[] = [];
     const employeeRepository = {
-        async findAll() {
+        async findAll(pharmacyId: number) {
+            repositoryPharmacyIds.push(pharmacyId);
             return employees;
         },
-    } as EmployeeRepository;
+    } as unknown as EmployeeRepository;
     const taskRepository = {
-        async findAll() {
+        async findAll(pharmacyId: number) {
+            repositoryPharmacyIds.push(pharmacyId);
             return tasks;
         },
-    } as TaskRepository;
+    } as unknown as TaskRepository;
     const customerTrafficRepository = {
         async create() {
             return [];
@@ -43,24 +46,27 @@ function createService(
         async findByHour() {
             return [];
         },
-        async findBetweenDates() {
+        async findBetweenDates(pharmacyId: number) {
+            repositoryPharmacyIds.push(pharmacyId);
             return traffic;
         },
-        async update(id, data) {
+        async update(_pharmacyId, id, data) {
             return new CustomerTraffic(id, 1, 7, data.customerVolume);
         },
     } as CustomerTrafficRepository;
     const serviceScheduleRepository = {
         async save(
+            pharmacyId: number,
             schedules: ServiceSchedule[],
             startDay: number,
             finalDay: number,
         ) {
+            repositoryPharmacyIds.push(pharmacyId);
             savedSchedules.push(schedules);
             savedRanges.push([startDay, finalDay]);
             return schedules;
         },
-    } as ServiceScheduleRepository;
+    } as unknown as ServiceScheduleRepository;
     const service = new ServiceScheduleService(
         employeeRepository,
         customerTrafficRepository,
@@ -68,7 +74,7 @@ function createService(
         serviceScheduleRepository,
     );
 
-    return { service, savedSchedules, savedRanges };
+    return { service, savedSchedules, savedRanges, repositoryPharmacyIds };
 }
 
 describe("ServiceScheduleService", () => {
@@ -83,11 +89,11 @@ describe("ServiceScheduleService", () => {
             new Task(1, "Task one", "2", "attendant", "execução", 5),
             new Task(2, "Task two", "1", "attendant", "execução", 4),
         ];
-        const { service, savedSchedules } = createService(employees, tasks, [
-            new CustomerTraffic(1, 1, 8, 31),
-        ]);
+        const { service, savedSchedules, repositoryPharmacyIds } =
+            createService(employees, tasks, [new CustomerTraffic(1, 1, 8, 31)]);
 
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
+        assert.deepEqual(repositoryPharmacyIds, [7, 7, 7, 7]);
 
         assert.deepEqual(
             savedSchedules[0]?.[0]?.service.map(({ task, hour }) => ({
@@ -116,7 +122,7 @@ describe("ServiceScheduleService", () => {
             [],
         );
 
-        await service.create(1, 3);
+        await service.create(7, 1, 3);
 
         assert.deepEqual(savedRanges, [[1, 3]]);
         assert.equal(savedSchedules.length, 1);
@@ -138,7 +144,7 @@ describe("ServiceScheduleService", () => {
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
 
         assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
         assert.ok(employees.every((employee) => !employee.isWorking));
@@ -156,7 +162,7 @@ describe("ServiceScheduleService", () => {
         );
         const { service, savedSchedules } = createService(employees, tasks);
 
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
 
         const dailySchedule = savedSchedules[0]?.[0];
         assert.equal(
@@ -186,7 +192,7 @@ describe("ServiceScheduleService", () => {
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
 
         assert.deepEqual(
             savedSchedules[0]?.[0]?.service.map(({ employeeId, hour }) => ({
@@ -209,7 +215,7 @@ describe("ServiceScheduleService", () => {
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
 
         assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
         assert.ok(employees.every((employee) => !employee.isWorking));
@@ -228,7 +234,7 @@ describe("ServiceScheduleService", () => {
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
 
         assert.deepEqual(
             savedSchedules[0]?.[0]?.service.map(({ task }) => task.id),
@@ -248,7 +254,7 @@ describe("ServiceScheduleService", () => {
             new Task(2, "Pending Task", "1", "attendant", "execução", 1),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
         assert.deepEqual(
             savedSchedules[0]?.[0]?.service.map(({ task, hour }) => ({
                 taskId: task.id,
@@ -276,7 +282,7 @@ describe("ServiceScheduleService", () => {
         ];
 
         const { service, savedSchedules } = createService(employees, tasks);
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
         assert.deepEqual(
             savedSchedules[0]?.[0]?.service.map(({ employeeId, hour }) => ({
                 employeeId,
@@ -302,7 +308,7 @@ describe("ServiceScheduleService", () => {
             new Task(1, "Task one", "1", "attendant", "execução", 5),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
         assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
     });
 
@@ -319,7 +325,7 @@ describe("ServiceScheduleService", () => {
         const { service, savedSchedules } = createService(employees, tasks, [
             new CustomerTraffic(1, 1, 7, 30),
         ]);
-        await service.create(1, 1);
+        await service.create(7, 1, 1);
         assert.deepEqual(
             savedSchedules[0]?.[0]?.service.map(({ task, hour }) => ({
                 taskId: task.id,

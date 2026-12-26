@@ -12,13 +12,17 @@ export interface UpdateEmployeeDTO {
 }
 
 export interface EmployeeRepository {
-    findById(id: string): Promise<Employee | null>;
+    findById(pharmacyId: number, id: string): Promise<Employee | null>;
 
-    findAll(): Promise<Employee[]>;
+    findAll(pharmacyId: number): Promise<Employee[]>;
 
-    create(data: CreateEmployeeDTO): Promise<Employee>;
+    create(pharmacyId: number, data: CreateEmployeeDTO): Promise<Employee>;
 
-    update(id: string, data: UpdateEmployeeDTO): Promise<Employee | null>;
+    update(
+        pharmacyId: number,
+        id: string,
+        data: UpdateEmployeeDTO,
+    ): Promise<Employee | null>;
 
-    delete(id: string): Promise<number>;
+    delete(pharmacyId: number, id: string): Promise<number>;
 }

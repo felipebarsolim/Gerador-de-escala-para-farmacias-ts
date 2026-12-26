@@ -33,11 +33,13 @@ export class ServiceScheduleService {
     }
 
     async save(
+        pharmacyId: number,
         serviceSchedule: ServiceSchedule[],
         startDay: number,
         finalDay: number,
     ): Promise<ServiceSchedule[]> {
         const newServiceSchedule = await this.serviceScheduleRepository.save(
+            pharmacyId,
             serviceSchedule,
             startDay,
             finalDay,
@@ -45,34 +47,39 @@ export class ServiceScheduleService {
         return newServiceSchedule;
     }
 
-    async getAllData(): Promise<ServiceSchedule[]> {
-        return await this.serviceScheduleRepository.getAllData();
+    async getAllData(pharmacyId: number): Promise<ServiceSchedule[]> {
+        return await this.serviceScheduleRepository.getAllData(pharmacyId);
     }
 
-    async getByDate(day: number): Promise<ServiceSchedule> {
+    async getByDate(pharmacyId: number, day: number): Promise<ServiceSchedule> {
         if (!Number.isInteger(day) || day < 0 || day > 6)
             throw new ApiError(
                 "Day not be greater than 6 and must to be a positive integer",
                 "ValidationError",
                 400,
             );
-        return await this.serviceScheduleRepository.getByDate(day);
+        return await this.serviceScheduleRepository.getByDate(pharmacyId, day);
     }
 
-    async getById(id: number): Promise<ServiceSchedule> {
-        return this.serviceScheduleRepository.getById(id);
+    async getById(pharmacyId: number, id: number): Promise<ServiceSchedule> {
+        return this.serviceScheduleRepository.getById(pharmacyId, id);
     }
 
-    async delete(id: number): Promise<void> {
-        const affectedLine = await this.serviceScheduleRepository.delete(id);
+    async delete(pharmacyId: number, id: number): Promise<void> {
+        const affectedLine = await this.serviceScheduleRepository.delete(
+            pharmacyId,
+            id,
+        );
         if (affectedLine <= 0)
             throw new ApiError("Id not found", "ValidationError", 404);
         return;
     }
 
-    async deleteByDay(day: number): Promise<void> {
-        const affectedLines =
-            await this.serviceScheduleRepository.deleteByDay(day);
+    async deleteByDay(pharmacyId: number, day: number): Promise<void> {
+        const affectedLines = await this.serviceScheduleRepository.deleteByDay(
+            pharmacyId,
+            day,
+        );
         if (affectedLines <= 0)
             throw new ApiError(
                 "there is not data in this date",
@@ -83,13 +90,18 @@ export class ServiceScheduleService {
     }
 
     async create(
+        pharmacyId: number,
         startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<ServiceSchedule[]> {
         const [employees, tasks, customerTraffic] = await Promise.all([
-            this.employeeRepository.findAll(),
-            this.taskRepository.findAll(),
-            this.customerTrafficRepository.findBetweenDates(startDay, finalDay),
+            this.employeeRepository.findAll(pharmacyId),
+            this.taskRepository.findAll(pharmacyId),
+            this.customerTrafficRepository.findBetweenDates(
+                pharmacyId,
+                startDay,
+                finalDay,
+            ),
         ]);
         const pendingTasks = tasks.filter((task) => !task.isFinished);
         const schedules: ServiceSchedule[] = [];
@@ -140,6 +152,13 @@ export class ServiceScheduleService {
 
                 if (availableEmployees.length <= 3) continue;
 
+                /**
+                 * To be implemented later: break time
+                 * The client must specify the break
+                 * time in the frontend main settings
+                 */
+                if (hour === 13 || hour === 15 || hour === 16) continue;
+
                 for (const employee of availableEmployees) {
                     if (assignedThisHour >= assignableCount) break;
 
@@ -162,6 +181,20 @@ export class ServiceScheduleService {
                             Number(task.expectedDuration) * 60 * 60 * 1000,
                     );
                     pendingTasks.splice(pendingTasks.indexOf(task), 1);
+
+                    /**
+                     * Implemented later: team meetings
+                     * the client must specify what types
+                     * os team meetings they have in
+                     * frontend main settings
+                     */
+                    if (
+                        task.name === "Momento Farma" ||
+                        task.name === "Momento Super" ||
+                        task.name === "Reunião de PED" ||
+                        task.name === "Reunião de Liderança"
+                    )
+                        break;
                     assignedThisHour++;
                 }
             }
@@ -169,6 +202,7 @@ export class ServiceScheduleService {
             schedules.push(dailySchedule);
         }
         return await this.serviceScheduleRepository.save(
+            pharmacyId,
             schedules,
             startDay,
             finalDay,

@@ -12,7 +12,10 @@ export class CustomerTrafficService {
     constructor(
         private readonly customerTrafficRepository: CustomerTrafficRepository,
     ) {}
-    async create(data: CustomerTrafficDTO[]): Promise<CustomerTraffic[]> {
+    async create(
+        pharmacyId: number,
+        data: CustomerTrafficDTO[],
+    ): Promise<CustomerTraffic[]> {
         const validatedData = data.map((ct) => {
             const isValid =
                 ct !== null &&
@@ -34,19 +37,25 @@ export class CustomerTrafficService {
             return ct;
         });
 
-        const customerTraffic =
-            await this.customerTrafficRepository.create(validatedData);
+        const customerTraffic = await this.customerTrafficRepository.create(
+            pharmacyId,
+            validatedData,
+        );
         return customerTraffic;
     }
 
-    async delete(id: number): Promise<void> {
-        const affectedLines = await this.customerTrafficRepository.delete(id);
+    async delete(pharmacyId: number, id: number): Promise<void> {
+        const affectedLines = await this.customerTrafficRepository.delete(
+            pharmacyId,
+            id,
+        );
         if (affectedLines <= 0)
             throw new ApiError("Customer Traffic not found", "NotFound", 404);
         return;
     }
 
     async update(
+        pharmacyId: number,
         id: number,
         data: UpdateCustomerTrafficDTO,
     ): Promise<CustomerTraffic> {
@@ -97,15 +106,20 @@ export class CustomerTrafficService {
             );
         }
 
-        const updated = await this.customerTrafficRepository.update(id, data);
+        const updated = await this.customerTrafficRepository.update(
+            pharmacyId,
+            id,
+            data,
+        );
         if (!updated)
             throw new ApiError("Customer traffic not found", "NotFound", 404);
 
         return updated;
     }
 
-    async findAll(): Promise<CustomerTraffic[]> {
-        const customerTraffic = await this.customerTrafficRepository.findAll();
+    async findAll(pharmacyId: number): Promise<CustomerTraffic[]> {
+        const customerTraffic =
+            await this.customerTrafficRepository.findAll(pharmacyId);
         if (customerTraffic.length === 0)
             throw new ApiError(
                 "Customer Traffic data is empty",
@@ -115,9 +129,14 @@ export class CustomerTrafficService {
         return customerTraffic;
     }
 
-    async findById(id: number): Promise<CustomerTraffic | null> {
-        const customerTraffic =
-            await this.customerTrafficRepository.findById(id);
+    async findById(
+        pharmacyId: number,
+        id: number,
+    ): Promise<CustomerTraffic | null> {
+        const customerTraffic = await this.customerTrafficRepository.findById(
+            pharmacyId,
+            id,
+        );
         if (!customerTraffic)
             throw new ApiError(
                 "Customer Traffic data was not fount",
@@ -127,9 +146,14 @@ export class CustomerTrafficService {
         return customerTraffic;
     }
 
-    async findByHour(hour: number): Promise<CustomerTraffic[]> {
-        const customerTraffic =
-            await this.customerTrafficRepository.findByHour(hour);
+    async findByHour(
+        pharmacyId: number,
+        hour: number,
+    ): Promise<CustomerTraffic[]> {
+        const customerTraffic = await this.customerTrafficRepository.findByHour(
+            pharmacyId,
+            hour,
+        );
         if (customerTraffic.length === 0)
             throw new ApiError(
                 "Customer Traffic data was not fount",
@@ -140,6 +164,7 @@ export class CustomerTrafficService {
     }
 
     async findBetweenDates(
+        pharmacyId: number,
         startDay: startDayDTO,
         finalDay: finalDayDTO,
     ): Promise<CustomerTraffic[]> {
@@ -151,6 +176,7 @@ export class CustomerTrafficService {
             );
         const customerTraffic =
             await this.customerTrafficRepository.findBetweenDates(
+                pharmacyId,
                 startDay,
                 finalDay,
             );

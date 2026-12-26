@@ -16,6 +16,11 @@ function fetchWeeklyScheduleData() {
 }
 
 export function useWeeklySchedule() {
+    const INICIAL_POSITION = {
+        id: 1,
+        dayOfWeek: 0,
+        employees: [{ id: 2, employeeName: "", entry: 7 }],
+    };
     const [weeklySchedules, setWeeklySchedules] = useState<WeeklySchedule[]>(
         [],
     );
@@ -27,11 +32,7 @@ export function useWeeklySchedule() {
     const [month, setMonth] = useState(0);
     const [startDay, setStartDay] = useState(0);
     const [fieldsDaysOfWeek, setFieldsDayOfWeek] = useState<DayOfWeekField[]>([
-        {
-            id: 1,
-            dayOfWeek: 0,
-            employees: [{ id: 2, employeeName: "", entry: 7 }],
-        },
+        INICIAL_POSITION,
     ]);
     const [nextFieldId, setNextFieldId] = useState(3);
     const [formError, setFormError] = useState<string | null>(null);
@@ -212,6 +213,8 @@ export function useWeeklySchedule() {
                 fieldsDaysOfWeek,
                 employees,
             );
+            setFieldsDayOfWeek([INICIAL_POSITION]);
+            setNextFieldId(3);
         } catch (error) {
             setFormError(
                 error instanceof Error
