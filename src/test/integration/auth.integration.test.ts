@@ -7,6 +7,7 @@ import "../../config/env.js";
 import { hashRefreshToken } from "../../utils/refreshToken.js";
 
 process.env.KNEX_ENV = "test";
+process.env.LOG_LEVEL = "silent";
 const jwtSecret = "integration-test-jwt-secret-at-least-32";
 process.env.JWT_SECRET = jwtSecret;
 
@@ -154,7 +155,7 @@ test("rejects invalid login credentials", async () => {
 test("rejects missing login credentials", async () => {
     const result = await postJson("/api/auth/login", {});
 
-    assert.equal(result.status, 401);
+    assert.equal(result.status, 400);
     assert.equal(result.body.type, "ValidationError");
 });
 

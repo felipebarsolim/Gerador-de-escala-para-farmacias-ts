@@ -50,6 +50,9 @@ test("response carries two differents requestId header", async () => {
 test("password never appears on response", async () => {
     const response = await fetch(`${baseUrl}/api/auth/login`, {
         method: "POST",
+        headers: {
+            "content-type": "application/json",
+        },
         body: JSON.stringify({
             email: "notexistingemail@example.com",
             password: "super-secret-password-1234",
