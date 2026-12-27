@@ -5,7 +5,7 @@ export const logger = pino({
     redact: {
         paths: [
             "req.headers.authorization",
-            "req.headers.cookies",
+            "req.headers.cookie",
             "*.password",
             "*.passwordHash",
             "*.token",
