@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import { authHeaders } from "../helpers/auth.js";
 
 process.env.KNEX_ENV = "test";
+process.env.LOG_LEVEL = "silent";
 
 const { default: app } = await import("../../app.js");
 const { default: connection } =

@@ -7,6 +7,7 @@ import "../../config/env.js";
 import { hashRefreshToken } from "../../utils/refreshToken.js";
 
 process.env.KNEX_ENV = "test";
+process.env.LOG_LEVEL = "silent";
 const jwtSecret = "integration-test-jwt-secret-at-least-32";
 process.env.JWT_SECRET = jwtSecret;
 

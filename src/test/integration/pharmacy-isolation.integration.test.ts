@@ -5,6 +5,7 @@ import { authHeaders } from "../helpers/auth.js";
 import { signAuthToken } from "../../utils/jwt.js";
 
 process.env.KNEX_ENV = "test";
+process.env.LOG_LEVEL = "silent";
 
 const { default: app } = await import("../../app.js");
 const { default: connection } =
