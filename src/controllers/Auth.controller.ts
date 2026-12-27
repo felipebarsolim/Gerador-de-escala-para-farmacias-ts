@@ -20,7 +20,7 @@ export class AuthController {
                 throw new ApiError(
                     "Credentials is required",
                     "ValidationError",
-                    400,
+                    401,
                 );
             if (typeof email !== "string" || typeof password !== "string") {
                 throw new ApiError(

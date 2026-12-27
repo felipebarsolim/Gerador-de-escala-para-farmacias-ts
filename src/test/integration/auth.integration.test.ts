@@ -154,7 +154,7 @@ test("rejects invalid login credentials", async () => {
 test("rejects missing login credentials", async () => {
     const result = await postJson("/api/auth/login", {});
 
-    assert.equal(result.status, 400);
+    assert.equal(result.status, 401);
     assert.equal(result.body.type, "ValidationError");
 });
 
