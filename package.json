@@ -4,6 +4,7 @@
     "description": "",
     "main": "index.js",
     "scripts": {
+        "build": "tsc && npm --prefix web ci && npm --prefix web run build",
         "test": "tsx --test \"src/test/**/*.test.ts\"",
         "dev": "tsx watch src/index.ts",
         "start": "node dist/index.js",

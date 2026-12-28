@@ -59,6 +59,35 @@ const config = {
             loadExtensions: [".ts"],
         },
     },
+    production: {
+        client: "better-sqlite3",
+        connection: {
+            filename:
+                process.env.DATABASE_PATH ??
+                path.resolve(
+                    projectRoot,
+                    "src",
+                    "databases",
+                    "better-sqlite",
+                    "database.sqlite",
+                ),
+        },
+        useNullAsDefault: true,
+        migrations: {
+            directory: path.resolve(
+                projectRoot,
+                "src",
+                "databases",
+                "better-sqlite",
+                "migrations",
+            ),
+        },
+        seeds: {
+            directory: seedsDirectory,
+            extension: "ts",
+            loadExtensions: [".ts"],
+        },
+    },
 } satisfies Record<string, Knex.Config>;
 
 export default config;
