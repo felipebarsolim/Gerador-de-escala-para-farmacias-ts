@@ -10,12 +10,18 @@ import authRoutes from "./router/Auth.routes.js";
 import { requireAuth } from "./middlewares/requireAuth.js";
 import { cors } from "./middlewares/cors.js";
 import { requestLogger } from "./middlewares/request-logger.js";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
 const app = express();
 
-app.use(express.json());
 app.use(cors);
 app.use(requestLogger);
+app.use(express.json());
+
+app.get("/health", (_req, res) => {
+    res.status(200).json({ status: "ok" });
+});
 
 app.use("/api/employees", requireAuth);
 app.use("/api/tasks", requireAuth);
@@ -29,6 +35,26 @@ app.use("/api", customerTrafficRouter);
 app.use("/api", weeklyScheduleRouter);
 app.use("/api", serviceScheduleRouter);
 app.use("/api", authRoutes);
+
+const webDist = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "..",
+    "web",
+    "dist",
+);
+
+app.use(express.static(webDist));
+app.use((req, res, next) => {
+    if (
+        req.method === "GET" &&
+        !req.path.startsWith("/api") &&
+        req.accepts("html")
+    ) {
+        return res.sendFile(path.join(webDist, "index.html"));
+    }
+    next();
+});
+
 app.use((req, _res, next) => {
     next(
         new ApiError(
