@@ -15,7 +15,7 @@ export class AuthController {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const { email, password } = req.body ?? {};
+            const {} = req.body ?? {};
             if (!email || !password)
                 throw new ApiError(
                     "Credentials is required",
