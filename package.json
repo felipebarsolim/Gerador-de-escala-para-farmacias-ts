@@ -16,7 +16,8 @@
         "seed:run": "npm run knex -- seed:run",
         "lint": "eslint .",
         "format": "prettier --write \"src/**/*.ts\"",
-        "format:check": "prettier --check \"src/**/*.ts\""
+        "format:check": "prettier --check \"src/**/*.ts\"",
+        "test:coverage": "node --import tsx --experimental-test-coverage --test \"src/test/**/*.test.ts\""
     },
     "keywords": [],
     "type": "module",
@@ -40,5 +41,9 @@
         "tsx": "^4.23.15",
         "typescript": "~6.0.0",
         "typescript-eslint": "^8.76.0"
+    },
+    "allowScripts": {
+        "better-sqlite3@13.2.0": true,
+        "esbuild@0.28.2": true
     }
 }
