@@ -6,22 +6,22 @@ import { TasksPage } from "../features/tasks/TasksPage";
 import { WeeklySchedulePage } from "../features/weekly-schedule/WeeklySchedulePage";
 
 const ENTITIES = [
-    { id: "employees", label: "Funcionários", Page: EmployeesPage },
-    { id: "tasks", label: "Tarefas", Page: TasksPage },
     {
-        id: "customer-traffic",
-        label: "Fluxo de clientes",
-        Page: CustomerTrafficPage,
+        id: "service-schedule",
+        label: "Agenda de serviços",
+        Page: ServiceSchedulePage,
     },
+    { id: "tasks", label: "Tarefas", Page: TasksPage },
     {
         id: "weekly-schedule",
         label: "Escala semanal",
         Page: WeeklySchedulePage,
     },
+    { id: "employees", label: "Funcionários", Page: EmployeesPage },
     {
-        id: "service-schedule",
-        label: "Agenda de serviços",
-        Page: ServiceSchedulePage,
+        id: "customer-traffic",
+        label: "Fluxo de clientes",
+        Page: CustomerTrafficPage,
     },
 ] as const;
 
@@ -60,12 +60,12 @@ export function MainShell({ onLogout }: { onLogout: () => void }) {
             </nav>
 
             <main className="px-4 pb-24">
-                <section className="rounded-card border border-border bg-surface p-4 mt-3 shadow-sm">
+                <section className="relative rounded-card border border-border bg-surface p-4 mt-3 shadow-sm">
                     <button
                         aria-label="Criar"
-                        className="absolute right-6 top-47 flex h-9 w-9 cursor-pointer justify-center rounded-full bg-primary text-2xl text-white shadow"
+                        className="absolute right-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-2xl text-white shadow"
                     >
-                        +
+                        <span className="-translate-y-px">+</span>
                     </button>
                     <ActivePage />
                 </section>
