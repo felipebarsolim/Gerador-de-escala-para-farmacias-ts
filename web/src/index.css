@@ -9,6 +9,11 @@
     --color-muted: #6b756b;
     --color-border: #dde3dd;
     --color-danger: #dc2626;
+    --color-urgency-1: #dbeafe;
+    --color-urgency-2: #dcfce7;
+    --color-urgency-3: #fef9c3;
+    --color-urgency-4: #ffedd5;
+    --color-urgency-5: #fac5c5;
 
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
     --radius-card: 1rem;
