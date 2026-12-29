@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+    --color-primary: #16a34a;
+    --color-primary-dark: #14532d;
+    --color-surface: #ffffff;
+    --color-background: #f4f6f4;
+    --color-text: #1a1f1a;
+    --color-muted: #6b756b;
+    --color-border: #dde3dd;
+    --color-danger: #dc2626;
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --radius-card: 1rem;
+}

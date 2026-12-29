@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../shared/api";
 import { LoginPage } from "../features/auth/LoginPage";
-import { EmployeesPage } from "../features/employees/EmployeesPage";
-import { TasksPage } from "../features/tasks/TasksPage";
-import { CustomerTrafficPage } from "../features/customer-traffic/CustomerTrafficPage";
-import { WeeklySchedulePage } from "../features/weekly-schedule/WeeklySchedulePage";
-import { ServiceSchedulePage } from "../features/service-schedule/ServiceSchedulePage";
+import { MainShell } from "./MainShell";
 
 type SessionState = "loading" | "logged in" | "logged out";
 
@@ -28,15 +24,5 @@ export function App() {
         return <LoginPage onLogin={() => setSession("logged in")} />;
     }
 
-    return (
-        <main>
-            <h1>Logado</h1>
-            <button onClick={handleLogout}>Sair</button>
-            <WeeklySchedulePage />
-            <ServiceSchedulePage />
-            <EmployeesPage />
-            <TasksPage />
-            <CustomerTrafficPage />
-        </main>
-    );
+    return <MainShell onLogout={handleLogout} />;
 }
