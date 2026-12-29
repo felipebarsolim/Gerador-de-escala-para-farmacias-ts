@@ -103,7 +103,7 @@ export function TasksPage() {
             setCategory("");
             setExpectedDuration("");
             setUrgency("");
-            setIsModalOpen(true);
+            setIsModalOpen(false);
             await loadTasks();
         } catch {
             setFormError(
@@ -118,7 +118,7 @@ export function TasksPage() {
         <section>
             <h2 className="pr-14 text-base font-bold mb-5 mt-5">Tarefas</h2>
             <button
-                aria-label="Criar Funcionário"
+                aria-label="Criar Tarefa"
                 onClick={() => setIsModalOpen(true)}
                 className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
             >
@@ -142,7 +142,7 @@ export function TasksPage() {
                             <p className="mt-1 text-base font-bold text-text">
                                 {task.name}
                             </p>
-                            <p className="rounded card p-2 shadow mt-1 text-sm text-muted">
+                            <p className="rounded-card p-2 shadow mt-1 text-sm text-muted">
                                 {task.requiredRole} · {task.category}
                             </p>
                         </li>
@@ -164,7 +164,7 @@ export function TasksPage() {
                             <input
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="min-h-1 rounded-lg border-border px-3"
+                                className="min-h-11 rounded-lg border border-border px-3"
                             />
                             {fieldErrors.name && (
                                 <span className="text-sm text-danger">
@@ -180,7 +180,7 @@ export function TasksPage() {
                                 onChange={(e) =>
                                     setRequiredRole(e.target.value)
                                 }
-                                className="min-h-1 rounded-lg border-border px-3"
+                                className="min-h-11 rounded-lg border border-border px-3"
                             />
                             {fieldErrors.requiredRole && (
                                 <span className="text-sm text-danger">
@@ -194,7 +194,7 @@ export function TasksPage() {
                             <input
                                 value={category}
                                 onChange={(e) => setCategory(e.target.value)}
-                                className="min-h-1 rounded-lg border-border px-3"
+                                className="min-h-11 rounded-lg border border-border px-3"
                             />
                             {fieldErrors.category && (
                                 <span className="text-sm text-danger">
@@ -210,7 +210,7 @@ export function TasksPage() {
                                 onChange={(e) =>
                                     setExpectedDuration(e.target.value)
                                 }
-                                className="min-h-1 rounded-lg border-border px-3"
+                                className="min-h-11 rounded-lg border border-border px-3"
                             />
                             {fieldErrors.expectedDuration && (
                                 <span className="text-sm text-danger">
@@ -224,7 +224,7 @@ export function TasksPage() {
                             <input
                                 value={urgency}
                                 onChange={(e) => setUrgency(e.target.value)}
-                                className="min-h-1 rounded-lg border-border px-3"
+                                className="min-h-11 rounded-lg border border-border px-3"
                             />
                             {fieldErrors.urgency && (
                                 <span className="text-sm text-danger">
