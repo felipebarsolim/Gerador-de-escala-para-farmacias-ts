@@ -61,6 +61,12 @@ export function MainShell({ onLogout }: { onLogout: () => void }) {
 
             <main className="px-4 pb-24">
                 <section className="rounded-card border border-border bg-surface p-4 mt-3 shadow-sm">
+                    <button
+                        aria-label="Criar"
+                        className="absolute right-6 top-47 flex h-9 w-9 cursor-pointer justify-center rounded-full bg-primary text-2xl text-white shadow"
+                    >
+                        +
+                    </button>
                     <ActivePage />
                 </section>
             </main>
