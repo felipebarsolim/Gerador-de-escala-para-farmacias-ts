@@ -37,7 +37,7 @@ export function MainShell({ onLogout }: { onLogout: () => void }) {
                 <h1 className="text-lg font-bold text-primary-dark">Escalas</h1>
                 <button
                     onClick={onLogout}
-                    className="text-sm text-muted min-h-11 px-3"
+                    className="cursor-pointer text-sm text-muted min-h-11 px-3"
                 >
                     Sair
                 </button>
@@ -60,7 +60,7 @@ export function MainShell({ onLogout }: { onLogout: () => void }) {
             </nav>
 
             <main className="px-4 pb-24">
-                <section className="rounded-card border border-border bg-surface p-4 shadow-sm">
+                <section className="rounded-card border border-border bg-surface p-4 mt-3 shadow-sm">
                     <ActivePage />
                 </section>
             </main>
