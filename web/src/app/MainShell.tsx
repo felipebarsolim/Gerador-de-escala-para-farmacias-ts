@@ -28,7 +28,7 @@ const ENTITIES = [
 type EntityId = (typeof ENTITIES)[number]["id"];
 
 export function MainShell({ onLogout }: { onLogout: () => void }) {
-    const [active, setActive] = useState<EntityId>("employees");
+    const [active, setActive] = useState<EntityId>(ENTITIES[0].id);
     const ActivePage = ENTITIES.find((entity) => entity.id === active)!.Page;
 
     return (
