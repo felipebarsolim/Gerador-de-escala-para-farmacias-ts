@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { createEmployeeSchema } from "./employeeSchema";
 import { api } from "../../shared/api";
+import { Modal } from "../../shared/Modal";
 
 interface Employee {
     id: string;
@@ -8,14 +10,17 @@ interface Employee {
 }
 
 type LoadState = "loading" | "ready" | "error";
+type FieldErrors = Partial<Record<"id" | "name" | "role", string>>;
 
 export function EmployeesPage() {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [loadState, setLoadState] = useState<LoadState>("loading");
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     const [id, setId] = useState("");
     const [name, setName] = useState("");
     const [role, setRole] = useState("");
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
     const [formError, setFormError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
@@ -50,15 +55,28 @@ export function EmployeesPage() {
     async function handleSubmit(event: React.FormEvent) {
         event.preventDefault();
         setFormError(null);
+
+        const result = createEmployeeSchema.safeParse({ id, name, role });
+        if (!result.success) {
+            const errors: FieldErrors = {};
+            for (const issue of result.error.issues) {
+                const field = issue.path[0] as keyof FieldErrors;
+                errors[field] ??= issue.message;
+            }
+            setFieldErrors(errors);
+            return;
+        }
+        setFieldErrors({});
         setSaving(true);
         try {
             await api("/api/employees", {
                 method: "POST",
-                body: JSON.stringify({ id, name, role }),
+                body: JSON.stringify(result.data),
             });
             setId("");
             setName("");
             setRole("");
+            setIsModalOpen(false);
             await loadEmployees();
         } catch {
             setFormError(
@@ -71,37 +89,14 @@ export function EmployeesPage() {
 
     return (
         <section>
-            <h2>Funcionários</h2>
-            <form onSubmit={handleSubmit}>
-                <label>
-                    Matrícula
-                    <input
-                        value={id}
-                        onChange={(e) => setId(e.target.value)}
-                        required
-                    />
-                </label>
-                <label>
-                    Nome
-                    <input
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                    />
-                </label>
-                <label>
-                    Cargo
-                    <input
-                        value={role}
-                        onChange={(e) => setRole(e.target.value)}
-                        required
-                    />
-                </label>
-                {formError && <p>{formError}</p>}
-                <button type="submit" disabled={saving}>
-                    {saving ? "Salvando..." : "Cadastrar"}
-                </button>
-            </form>
+            <h2 className="pr-14 text-base font-bold">Funcionários</h2>
+            <button
+                aria-label="Criar Funcionário"
+                onClick={() => setIsModalOpen(true)}
+                className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
+            >
+                <span className="-translate-y-px">+</span>
+            </button>
             {loadState === "loading" && <p>Carregando...</p>}
             {loadState === "error" && <p>Erro ao carregar funcionários</p>}
             {loadState === "ready" && employees.length === 0 && (
@@ -115,6 +110,70 @@ export function EmployeesPage() {
                         </li>
                     ))}
                 </ul>
+            )}
+
+            {isModalOpen && (
+                <Modal
+                    title="Novo funcionário"
+                    onClose={() => setIsModalOpen(false)}
+                >
+                    <form
+                        onSubmit={handleSubmit}
+                        className="flex flex-col gap-4"
+                    >
+                        <label className="flex flex-col gap-1 text-sm">
+                            Matrícula
+                            <input
+                                value={id}
+                                onChange={(e) => setId(e.target.value)}
+                                className="min-h-11 rounded-lg border border-border px-3"
+                            />
+                            {fieldErrors.id && (
+                                <span className="text-sm text-danger">
+                                    {fieldErrors.id}
+                                </span>
+                            )}
+                        </label>
+
+                        <label className="flex flex-col gap-1 text-sm">
+                            Nome
+                            <input
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                className="min-h-11 rounded-lg border border-border px-3"
+                            />
+                            {fieldErrors.name && (
+                                <span className="text-sm text-danger">
+                                    {fieldErrors.name}
+                                </span>
+                            )}
+                        </label>
+                        <label className="flex flex-col gap-1 text-sm">
+                            Cargo
+                            <input
+                                value={role}
+                                onChange={(e) => setRole(e.target.value)}
+                                className="min-h-11 rounded-lg border border-border px-3"
+                            />
+                            {fieldErrors.role && (
+                                <span className="text-sm text-danger">
+                                    {fieldErrors.role}
+                                </span>
+                            )}
+                        </label>
+
+                        {formError && (
+                            <p className="text-sm text-danger">{formError}</p>
+                        )}
+                        <button
+                            type="submit"
+                            disabled={saving}
+                            className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
+                        >
+                            {saving ? "Salvando..." : "Cadastrar"}
+                        </button>
+                    </form>
+                </Modal>
             )}
         </section>
     );
