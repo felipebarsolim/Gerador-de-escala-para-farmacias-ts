@@ -93,7 +93,7 @@ export function EmployeesPage() {
             <button
                 aria-label="Criar Funcionário"
                 onClick={() => setIsModalOpen(true)}
-                className="absolute right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
+                className="absolute flex right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
             >
                 <span className="-translate-y-x">+</span>
             </button>
