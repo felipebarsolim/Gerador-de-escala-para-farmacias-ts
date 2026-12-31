@@ -1,5 +1,6 @@
 import { AuthService } from "../services/Auth.service.js";
 import { Request, Response, NextFunction } from "express";
+import type { AuthenticatedRequest } from "../middlewares/requireAuth.js";
 import { ApiError } from "../utils/APIerror.js";
 import {
     clearAuthCookies,
@@ -63,6 +64,24 @@ export class AuthController {
             const session = await this.authService.refresh(token);
             setAuthCookies(res, session.accessToken, session.refreshToken);
             res.status(200).json({ ok: true });
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async me(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = (req as AuthenticatedRequest).auth?.userId;
+            if (typeof userId !== "number") {
+                throw new ApiError("Unauthorized Request", "Unauthorized", 401);
+            }
+            const user = await this.authService.getCurrentUser(userId);
+            res.status(200).json({
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                pharmacyId: user.pharmacyId,
+            });
         } catch (err) {
             next(err);
         }

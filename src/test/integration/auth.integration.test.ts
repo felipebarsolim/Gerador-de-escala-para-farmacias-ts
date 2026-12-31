@@ -96,6 +96,8 @@ test("logs in with valid credentials without returning the password hash", async
     assert.equal(authenticatedResponse.status, 200);
     assert.deepEqual(await authenticatedResponse.json(), {
         id: result.body.id,
+        name: result.body.name,
+        email: result.body.email,
         pharmacyId: result.body.pharmacyId,
     });
 

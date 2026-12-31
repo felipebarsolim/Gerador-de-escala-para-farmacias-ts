@@ -16,7 +16,10 @@ const validData: CreateEmployeeDTO = {
     role: employee.role,
 };
 
-function createRepository(findByIdResult: Employee | null = employee) {
+function createRepository(
+    findByIdResult: Employee | null = employee,
+    findAllResult: Employee[] = [employee],
+) {
     const calls = {
         create: [] as Array<[number, CreateEmployeeDTO]>,
         findById: [] as Array<[number, string]>,
@@ -36,7 +39,7 @@ function createRepository(findByIdResult: Employee | null = employee) {
         },
         async findAll() {
             calls.findAll++;
-            return [employee];
+            return findAllResult;
         },
         async delete(pharmacyId, id) {
             calls.delete.push([pharmacyId, id]);
@@ -157,6 +160,13 @@ describe("EmployeeService", () => {
 
             assert.deepEqual(await service.findAll(7), [employee]);
             assert.equal(calls.findAll, 1);
+        });
+
+        it("returns an empty list when no employees exist", async () => {
+            const { repository } = createRepository(employee, []);
+            const service = new EmployeeService(repository);
+
+            assert.deepEqual(await service.findAll(7), []);
         });
     });
 

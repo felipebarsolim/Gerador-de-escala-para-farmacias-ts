@@ -102,7 +102,7 @@ describe("ServiceScheduleService", () => {
             })),
             [
                 { taskId: 1, hour: 7 },
-                { taskId: 2, hour: 9 },
+                { taskId: 2, hour: 7 },
             ],
         );
         assert.ok(employees.every((employee) => !employee.isWorking));
@@ -132,7 +132,7 @@ describe("ServiceScheduleService", () => {
         );
     });
 
-    it("does not assign tasks when exactly three employees are available", async () => {
+    it("assigns one task when exactly three employees are available", async () => {
         const employees = ["1", "2", "3"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [
@@ -146,11 +146,11 @@ describe("ServiceScheduleService", () => {
 
         await service.create(7, 1, 1);
 
-        assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
+        assert.equal(savedSchedules[0]?.[0]?.service.length, 1);
         assert.ok(employees.every((employee) => !employee.isWorking));
     });
 
-    it("assigns exactly two tasks in an hour when five employees are available", async () => {
+    it("assigns exactly three tasks in an hour when five employees are available", async () => {
         const employees = ["1", "2", "3", "4", "5"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [
@@ -167,9 +167,9 @@ describe("ServiceScheduleService", () => {
         const dailySchedule = savedSchedules[0]?.[0];
         assert.equal(
             dailySchedule?.service.filter(({ hour }) => hour === 7).length,
-            2,
+            3,
         );
-        assert.equal(dailySchedule?.service.length, 2);
+        assert.equal(dailySchedule?.service.length, 3);
     });
 
     it("does not consume an assignment slot when the first employee is unqualified", async () => {
@@ -203,7 +203,7 @@ describe("ServiceScheduleService", () => {
         );
     });
 
-    it("does not assign tasks when fewer than three employees are available", async () => {
+    it("does not assign tasks when exactly two employees are available", async () => {
         const employees = ["1", "2"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [
@@ -294,7 +294,7 @@ describe("ServiceScheduleService", () => {
 
     it("does not count employees outside their shift as free", async () => {
         const employees = [
-            ...["1", "2", "3"].map(
+            ...["1", "2"].map(
                 (id) =>
                     new Employee(id, `Employee ${id}`, "attendant", [
                         { day: 1, entry: 7, exit: 11 },
@@ -306,6 +306,7 @@ describe("ServiceScheduleService", () => {
         ];
         const tasks = [
             new Task(1, "Task one", "1", "attendant", "execução", 5),
+            new Task(2, "Task two", "1", "attendant", "execução", 4),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
         await service.create(7, 1, 1);
