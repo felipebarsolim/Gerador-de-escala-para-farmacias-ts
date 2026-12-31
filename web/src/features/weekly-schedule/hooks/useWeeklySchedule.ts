@@ -20,7 +20,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
     const INICIAL_POSITION = {
         id: 1,
         dayOfWeek: 0,
-        employees: [{ id: 2, employeeName: "", entry: 7 }],
+        employees: [{ id: 2, employeeName: "", entry: "" }],
     };
     const [weeklySchedules, setWeeklySchedules] = useState<WeeklySchedule[]>(
         [],
@@ -30,9 +30,9 @@ export function useWeeklySchedule(onSuccess?: () => void) {
         "loading",
     );
 
-    const [year, setYear] = useState(() => new Date().getFullYear());
+    const [year, setYear] = useState("");
     const [month, setMonth] = useState(0);
-    const [startDay, setStartDay] = useState(0);
+    const [startDay, setStartDay] = useState("");
     const [fieldsDaysOfWeek, setFieldsDayOfWeek] = useState<DayOfWeekField[]>([
         INICIAL_POSITION,
     ]);
@@ -81,7 +81,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
                     {
                         id: nextFieldId + 1,
                         employeeName: "",
-                        entry: 7,
+                        entry: "",
                     },
                 ],
             },
@@ -100,7 +100,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
                               {
                                   id: nextFieldId,
                                   employeeName: "",
-                                  entry: 7,
+                                  entry: "",
                               },
                           ],
                       }
@@ -163,7 +163,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
     function onEmployeeEntryChange(
         dayId: number,
         employeeFieldId: number,
-        entry: number,
+        entry: string,
     ) {
         setFieldsDayOfWeek((current) =>
             current.map((day) =>
@@ -223,9 +223,9 @@ export function useWeeklySchedule(onSuccess?: () => void) {
                 method: "POST",
                 body: JSON.stringify(payload),
             });
-            setYear(new Date().getFullYear());
+            setYear("");
             setMonth(0);
-            setStartDay(0);
+            setStartDay("");
             setFieldsDayOfWeek([INICIAL_POSITION]);
             setNextFieldId(3);
             onSuccess?.();

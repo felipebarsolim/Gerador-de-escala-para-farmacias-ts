@@ -58,12 +58,11 @@ export function WeeklyScheduleForm({
                     <label className="flex flex-col gap-1 text-sm">
                         Ano
                         <input
-                            type="number"
-                            min={1900}
-                            max={9999}
+                            type="text"
+                            inputMode="numeric"
                             value={year}
                             onChange={(event) =>
-                                onYearChange(Number(event.target.value))
+                                onYearChange(event.target.value)
                             }
                             className="min-h-11 rounded-lg border border-border px-3"
                         />
@@ -71,12 +70,11 @@ export function WeeklyScheduleForm({
                     <label className="flex flex-col gap-1 text-sm">
                         Dia inicial
                         <input
-                            type="number"
-                            min={1}
-                            max={31}
+                            type="text"
+                            inputMode="numeric"
                             value={startDay}
                             onChange={(event) =>
-                                onStartDayChange(Number(event.target.value))
+                                onStartDayChange(event.target.value)
                             }
                             className="min-h-11 rounded-lg border border-border px-3"
                         />
@@ -153,16 +151,14 @@ export function WeeklyScheduleForm({
                                 <label className="flex flex-col gap-1 text-sm">
                                     Horário de entrada
                                     <input
-                                        type="number"
-                                        min={7}
-                                        max={14}
-                                        step={1}
+                                        type="text"
+                                        inputMode="numeric"
                                         value={field.entry}
                                         onChange={(event) =>
                                             onEmployeeEntryChange(
                                                 dayField.id,
                                                 field.id,
-                                                Number(event.target.value),
+                                                event.target.value,
                                             )
                                         }
                                         className="min-h-11 rounded-lg border border-border bg-surface px-3"
@@ -197,7 +193,9 @@ export function WeeklyScheduleForm({
                 >
                     Adicionar dia da semana
                 </button>
-                {formError && <p className="text-sm text-danger">{formError}</p>}
+                {formError && (
+                    <p className="text-sm text-danger">{formError}</p>
+                )}
                 <button
                     type="submit"
                     disabled={saving}

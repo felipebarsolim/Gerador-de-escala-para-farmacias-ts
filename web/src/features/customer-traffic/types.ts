@@ -29,7 +29,7 @@ export interface CustomerTrafficFormController {
         field: keyof CustomerTrafficFormField,
         value: string,
     ): void;
-    onAddEntry(): void;
+    onAddEntry(): number;
     onDeleteEntry(entryId: number): void;
     onSubmit(event: FormEvent<HTMLFormElement>): void | Promise<void>;
 }

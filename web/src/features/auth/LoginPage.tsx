@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { api } from "../../shared/api";
 import { createLoginSchema } from "./loginSchema";
+import type { AuthUser } from "./types";
 
 interface LoginPageProps {
-    onLogin: () => void;
+    onLogin: (user: AuthUser) => void;
 }
 
 type FieldError = Partial<Record<"email" | "password", string>>;
@@ -33,11 +34,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         setFieldErrors({});
         setSaving(true);
         try {
-            await api("/api/auth/login", {
+            const user = await api<AuthUser>("/api/auth/login", {
                 method: "POST",
                 body: JSON.stringify(result.data),
             });
-            onLogin();
+            onLogin(user);
         } catch {
             setFormError("Credenciais inválidas");
         } finally {

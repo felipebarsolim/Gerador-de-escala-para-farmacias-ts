@@ -39,7 +39,7 @@ export interface Employee {
 export interface EmployeeField {
     id: number;
     employeeName: string;
-    entry: number;
+    entry: string;
 }
 
 export interface DayOfWeekField {
@@ -51,16 +51,16 @@ export interface DayOfWeekField {
 export type LoadState = "loading" | "ready" | "error";
 
 export interface WeeklyScheduleFormController {
-    year: number;
+    year: string;
     month: number;
-    startDay: number;
+    startDay: string;
     employees: Employee[];
     fieldsDaysOfWeek: DayOfWeekField[];
     formError: string | null;
     saving: boolean;
-    onYearChange(year: number): void;
+    onYearChange(year: string): void;
     onMonthChange(month: number): void;
-    onStartDayChange(startDay: number): void;
+    onStartDayChange(startDay: string): void;
     onDayOfWeekChange(dayId: number, dayOfWeek: number): void;
     onEmployeeNameChange(
         dayId: number,
@@ -70,7 +70,7 @@ export interface WeeklyScheduleFormController {
     onEmployeeEntryChange(
         dayId: number,
         employeeFieldId: number,
-        entry: number,
+        entry: string,
     ): void;
     onAddDay(): void;
     onDeleteDay(dayId: number): void;
