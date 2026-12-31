@@ -1,4 +1,4 @@
-import { DAY_LABEL, MONTH_LABEL } from "../constants";
+import { DAY_LABEL } from "../constants";
 import type {
     DayOfWeek,
     Employee,
