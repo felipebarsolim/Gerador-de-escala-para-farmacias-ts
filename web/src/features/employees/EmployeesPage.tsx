@@ -12,6 +12,18 @@ interface Employee {
 type LoadState = "loading" | "ready" | "error";
 type FieldErrors = Partial<Record<"id" | "name" | "role", string>>;
 
+function getRoleStyle(role: string) {
+    let hue = 0;
+    for (const character of role.trim().toLowerCase()) {
+        hue = (hue * 31 + character.charCodeAt(0)) % 360;
+    }
+
+    return {
+        backgroundColor: `hsl(${hue} 70% 91%)`,
+        color: `hsl(${hue} 60% 28%)`,
+    };
+}
+
 export function EmployeesPage() {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -103,10 +115,24 @@ export function EmployeesPage() {
                 <p>Nenhum funcionário cadastrado ainda</p>
             )}
             {loadState === "ready" && employees.length > 0 && (
-                <ul>
+                <ul className="mt-4 flex flex-col gap-3">
                     {employees.map((employee) => (
-                        <li key={employee.id}>
-                            {employee.name} - {employee.role}- {employee.id}
+                        <li
+                            key={employee.id}
+                            className="rounded-card border border-border bg-surface p-4 shadow-sm"
+                        >
+                            <p className="text-xs font-medium text-muted">
+                                Matrícula: {employee.id}
+                            </p>
+                            <p className="mt-1 text-base font-bold text-text">
+                                {employee.name}
+                            </p>
+                            <p
+                                className="mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold"
+                                style={getRoleStyle(employee.role)}
+                            >
+                                {employee.role}
+                            </p>
                         </li>
                     ))}
                 </ul>
