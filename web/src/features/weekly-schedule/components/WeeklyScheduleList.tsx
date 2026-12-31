@@ -1,5 +1,11 @@
 import { DAY_LABEL, MONTH_LABEL } from "../constants";
-import type { Employee, LoadState, TimeSlot, WeeklySchedule } from "../types";
+import type {
+    DayOfWeek,
+    Employee,
+    LoadState,
+    TimeSlot,
+    WeeklySchedule,
+} from "../types";
 
 interface WeeklyScheduleListProps {
     loadState: LoadState;
@@ -8,8 +14,6 @@ interface WeeklyScheduleListProps {
 }
 
 interface ScheduleRow {
-    dayId: number;
-    dayLabel: string;
     hour: number;
     employeeNames: string[];
 }
@@ -54,6 +58,19 @@ function getEmployeesStartingAtEachHour(timeSlots: TimeSlot[]) {
     return rows;
 }
 
+function getDaysByWeek(daysOfWeek: DayOfWeek[]) {
+    const daysByWeekday = new Map<number, TimeSlot[]>();
+    for (const day of daysOfWeek) {
+        const timeSlots = daysByWeekday.get(day.dayOfWeek) ?? [];
+        timeSlots.push(...day.timeSlot);
+        daysByWeekday.set(day.dayOfWeek, timeSlots);
+    }
+
+    return [...daysByWeekday.entries()].sort(
+        ([firstDay], [secondDay]) => firstDay - secondDay,
+    );
+}
+
 export function WeeklyScheduleList({
     loadState,
     schedules,
@@ -73,66 +90,94 @@ export function WeeklyScheduleList({
             )}
             {loadState === "ready" &&
                 orderedSchedules.map((schedule, index) => {
-                    const rows: ScheduleRow[] = schedule.daysOfWeek.flatMap(
-                        (day) =>
-                            getEmployeesStartingAtEachHour(day.timeSlot).map(
-                                ({ hour, employeeIds }) => ({
-                                    dayId: day.id,
-                                    dayLabel:
-                                        DAY_LABEL[day.dayOfWeek] ??
-                                        `Dia ${day.dayOfWeek}`,
-                                    hour,
-                                    employeeNames: employeeIds.map(
-                                        (id) =>
-                                            employees.find(
-                                                (employee) =>
-                                                    employee.id === id,
-                                            )?.name ?? id,
-                                    ),
-                                }),
-                            ),
-                    );
+                    const days = getDaysByWeek(schedule.daysOfWeek);
 
                     return (
-                        <section key={schedule.id}>
-                            <h3>
+                        <section
+                            key={schedule.id}
+                            className="mb-4 rounded-card border border-border bg-surface p-4 shadow-sm"
+                        >
+                            <h3 className="mb-3 text-base font-bold text-text">
                                 Semana {index + 1} —{" "}
                                 {MONTH_LABEL[schedule.month - 1]}{" "}
                                 {schedule.startDay}–{schedule.endDay}
                             </h3>
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Dia</th>
-                                        <th>Hora</th>
-                                        <th>Funcionários</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.map((row) => (
-                                        <tr key={`${row.dayId}-${row.hour}`}>
-                                            <td>{row.dayLabel}</td>
-                                            <td>
-                                                {String(row.hour).padStart(
-                                                    2,
-                                                    "0",
-                                                )}
-                                                :00
-                                            </td>
-                                            <td>
-                                                {row.employeeNames.join(", ")}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {rows.length === 0 && (
-                                        <tr>
-                                            <td colSpan={3}>
-                                                Nenhum horário disponível.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                            <div className="flex flex-col gap-3">
+                                {days.map(([dayOfWeek, timeSlots]) => {
+                                    const rows: ScheduleRow[] =
+                                        getEmployeesStartingAtEachHour(
+                                            timeSlots,
+                                        ).map(({ hour, employeeIds }) => ({
+                                            hour,
+                                            employeeNames: employeeIds.map(
+                                                (id) =>
+                                                    employees.find(
+                                                        (employee) =>
+                                                            employee.id === id,
+                                                    )?.name ?? id,
+                                            ),
+                                        }));
+
+                                    return (
+                                        <section
+                                            key={dayOfWeek}
+                                            className="rounded-card border border-border bg-background p-3"
+                                        >
+                                            <h4 className="mb-2 text-sm font-bold text-text">
+                                                {DAY_LABEL[dayOfWeek] ??
+                                                    `Dia ${dayOfWeek}`}
+                                            </h4>
+                                            {rows.length === 0 ? (
+                                                <p className="text-sm text-muted">
+                                                    Nenhum horário disponível.
+                                                </p>
+                                            ) : (
+                                                <div className="flex flex-col gap-2">
+                                                    <div className="flex justify-between px-1 text-xs font-semibold text-muted">
+                                                        <span>Hora</span>
+                                                        <span>
+                                                            Funcionários
+                                                        </span>
+                                                    </div>
+                                                    {rows.map((row) => (
+                                                        <article
+                                                            key={row.hour}
+                                                            className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface p-3 shadow-sm"
+                                                        >
+                                                            <span className="inline-flex min-w-16 justify-center rounded-lg border border-border bg-background px-3 py-2 font-semibold text-text">
+                                                                {String(
+                                                                    row.hour,
+                                                                ).padStart(
+                                                                    2,
+                                                                    "0",
+                                                                )}
+                                                                :00
+                                                            </span>
+                                                            <div className="text-right text-sm text-text">
+                                                                {row.employeeNames.map(
+                                                                    (
+                                                                        name,
+                                                                        index,
+                                                                    ) => (
+                                                                        <span
+                                                                            key={`${name}-${index}`}
+                                                                            className="block"
+                                                                        >
+                                                                            {
+                                                                                name
+                                                                            }
+                                                                        </span>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                        </article>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </section>
+                                    );
+                                })}
+                            </div>
                         </section>
                     );
                 })}
