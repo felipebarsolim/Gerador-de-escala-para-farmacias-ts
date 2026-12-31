@@ -4,6 +4,7 @@ import { EmployeesPage } from "../features/employees/EmployeesPage";
 import { ServiceSchedulePage } from "../features/service-schedule/ServiceSchedulePage";
 import { TasksPage } from "../features/tasks/TasksPage";
 import { WeeklySchedulePage } from "../features/weekly-schedule/WeeklySchedulePage";
+import type { AuthUser } from "../features/auth/types";
 
 const ENTITIES = [
     {
@@ -27,14 +28,21 @@ const ENTITIES = [
 
 type EntityId = (typeof ENTITIES)[number]["id"];
 
-export function MainShell({ onLogout }: { onLogout: () => void }) {
+interface MainShellProps {
+    user: AuthUser;
+    onLogout: () => void;
+}
+
+export function MainShell({ user, onLogout }: MainShellProps) {
     const [active, setActive] = useState<EntityId>(ENTITIES[0].id);
     const ActivePage = ENTITIES.find((entity) => entity.id === active)!.Page;
 
     return (
         <div className="min-h-screen bg-background text-text font-sans">
             <header className="flex items-center justify-between px-4 pt-8 pb-4">
-                <h1 className="text-lg font-bold text-primary-dark">Escalas</h1>
+                <h1 className="text-lg font-bold text-primary-dark">
+                    Olá, {user.name}
+                </h1>
                 <button
                     onClick={onLogout}
                     className="cursor-pointer text-sm text-muted min-h-11 px-3"

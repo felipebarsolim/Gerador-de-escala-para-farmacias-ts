@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Modal } from "../../../shared/Modal";
 import { DAY_LABEL } from "../constants";
 import type { CustomerTrafficFormController } from "../types";
@@ -21,6 +22,23 @@ export function CustomerTrafficForm({
         onDeleteEntry,
         onSubmit,
     } = controller;
+    const [entryToFocus, setEntryToFocus] = useState<number | null>(null);
+    const customerVolumeInputs = useRef(new Map<number, HTMLInputElement>());
+
+    useEffect(() => {
+        if (entryToFocus === null) return;
+
+        const input = customerVolumeInputs.current.get(entryToFocus);
+        if (!input) return;
+
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.focus({ preventScroll: true });
+        setEntryToFocus(null);
+    }, [entries, entryToFocus]);
+
+    function handleAddEntry() {
+        setEntryToFocus(onAddEntry());
+    }
 
     return (
         <Modal title="Novo tráfego de clientes" onClose={onClose}>
@@ -116,9 +134,20 @@ export function CustomerTrafficForm({
                         <label className="flex flex-col gap-1 text-sm">
                             Atendimentos
                             <input
-                                type="number"
-                                min={0}
-                                step={1}
+                                ref={(input) => {
+                                    if (input) {
+                                        customerVolumeInputs.current.set(
+                                            entry.id,
+                                            input,
+                                        );
+                                    } else {
+                                        customerVolumeInputs.current.delete(
+                                            entry.id,
+                                        );
+                                    }
+                                }}
+                                type="text"
+                                inputMode="numeric"
                                 value={entry.customerVolume}
                                 aria-invalid={Boolean(
                                     fieldErrors[entry.id]?.customerVolume,
@@ -159,7 +188,7 @@ export function CustomerTrafficForm({
 
                 <button
                     type="button"
-                    onClick={onAddEntry}
+                    onClick={handleAddEntry}
                     className="min-h-11 cursor-pointer rounded-lg border border-border px-3 text-sm font-semibold text-primary"
                 >
                     Adicionar registro

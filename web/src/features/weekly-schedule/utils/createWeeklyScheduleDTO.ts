@@ -1,10 +1,8 @@
-import type {
-    CreateWeeklyScheduleDTO,
-    DayOfWeekField,
-    Employee,
-    EmployeeField,
-    TimeSlot,
-} from "../types";
+import type { CreateWeeklyScheduleDTO, Employee, TimeSlot } from "../types";
+import type { CreateWeeklyScheduleInput } from "../createWeeklyScheduleSchema";
+
+type ParsedDayField = CreateWeeklyScheduleInput["fieldsDaysOfWeek"][number];
+type ParsedEmployeeField = ParsedDayField["employees"][number];
 
 function getEmployeeIdByName(
     employeeName: string,
@@ -34,7 +32,7 @@ function getEmployeeIdByName(
 }
 
 function createTimeSlots(
-    employeesForDay: EmployeeField[],
+    employeesForDay: ParsedEmployeeField[],
     employees: Employee[],
 ): TimeSlot[] {
     const employeeIdsByHour = new Map<number, Set<string>>();
@@ -67,7 +65,7 @@ export function createWeeklyScheduleDTO(
     year: number,
     month: number,
     startDay: number,
-    fieldsDaysOfWeek: DayOfWeekField[],
+    fieldsDaysOfWeek: CreateWeeklyScheduleInput["fieldsDaysOfWeek"],
     employees: Employee[],
 ): CreateWeeklyScheduleDTO[] {
     return [

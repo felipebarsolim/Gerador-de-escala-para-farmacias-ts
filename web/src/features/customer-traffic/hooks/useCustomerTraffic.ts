@@ -13,7 +13,7 @@ function createInitialEntry(id = 1): CustomerTrafficField {
         id,
         dayOfWeek: "0",
         hour: "7",
-        customerVolume: "0",
+        customerVolume: "",
     };
 }
 
@@ -78,10 +78,24 @@ export function useCustomerTraffic(onSuccess?: () => void) {
         setFormError(null);
     }
 
-    function onAddEntry() {
-        setEntries((current) => [...current, createInitialEntry(nextEntryId)]);
+    function onAddEntry(): number {
+        const previousEntry = entries.at(-1);
+        const previousHour = Number(previousEntry?.hour);
+        const nextHour =
+            Number.isInteger(previousHour) && previousHour >= 7
+                ? String(Math.min(previousHour + 1, 23))
+                : "7";
+        const entryId = nextEntryId;
+        const newEntry = {
+            ...createInitialEntry(entryId),
+            dayOfWeek: previousEntry?.dayOfWeek ?? "0",
+            hour: nextHour,
+        };
+
+        setEntries((current) => [...current, newEntry]);
         setNextEntryId((id) => id + 1);
         setFormError(null);
+        return entryId;
     }
 
     function onDeleteEntry(entryId: number) {
