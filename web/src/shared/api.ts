@@ -23,12 +23,25 @@ const rawFetch = (path: string, init?: RequestInit): Promise<Response> => {
     });
 };
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+async function request(path: string, init?: RequestInit): Promise<Response> {
     let res = await rawFetch(path, init);
     const canRefresh = path === "/api/auth/me" || !path.startsWith("/api/auth");
     if (res.status === 401 && canRefresh && (await refreshSession())) {
         res = await rawFetch(path, init);
     }
     if (!res.ok) throw new Error(String(res.status));
+    return res;
+}
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await request(path, init);
     return res.json() as Promise<T>;
+}
+
+export async function apiWithoutResponse(
+    path: string,
+    init?: RequestInit,
+): Promise<void> {
+    const res = await request(path, init);
+    await res.arrayBuffer();
 }
