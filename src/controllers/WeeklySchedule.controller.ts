@@ -7,6 +7,7 @@ import type {
 import { WeeklyScheduleService } from "../services/WeeklySchedule.service.js";
 import { ApiError } from "../utils/APIerror.js";
 import { getPharmacyId } from "../middlewares/requireAuth.js";
+import { isValidWeeklyScheduleStartDate } from "../utils/weeklyScheduleDateRange.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -98,9 +99,15 @@ function parseWeeklySchedules(value: unknown): CreateWeeklyScheduleData[] {
             return invalidPayload(`${path} must be an object`);
         }
 
+        const year = schedule.year;
         const month = schedule.month;
         const startDay = schedule.startDay;
         const daysOfWeek = schedule.daysOfWeek;
+        if (!isIntegerInRange(year, 1900, 9999)) {
+            return invalidPayload(
+                `${path}.year must be an integer from 1900 to 9999`,
+            );
+        }
         if (!isIntegerInRange(month, 1, 12)) {
             return invalidPayload(
                 `${path}.month must be an integer from 1 to 12`,
@@ -111,6 +118,11 @@ function parseWeeklySchedules(value: unknown): CreateWeeklyScheduleData[] {
                 `${path}.startDay must be an integer from 1 to 31`,
             );
         }
+        if (!isValidWeeklyScheduleStartDate(year, month, startDay)) {
+            return invalidPayload(
+                `${path}.startDay must be a valid day for the selected month and year`,
+            );
+        }
         if (!Array.isArray(daysOfWeek) || daysOfWeek.length === 0) {
             return invalidPayload(
                 `${path}.daysOfWeek must be a non-empty array`,
@@ -118,6 +130,7 @@ function parseWeeklySchedules(value: unknown): CreateWeeklyScheduleData[] {
         }
 
         return {
+            year,
             month,
             startDay,
             daysOfWeek: daysOfWeek.map((day, dayIndex) =>

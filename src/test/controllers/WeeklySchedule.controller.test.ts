@@ -15,6 +15,7 @@ const validDay = {
     timeSlot: [{ id: 1, hour: 8, employeeId: ["employee-01"] }],
 };
 const validSchedule = {
+    year: 2026,
     month: 12,
     startDay: 1,
     daysOfWeek: [validDay],
@@ -31,7 +32,7 @@ function createService() {
         },
         async findById(pharmacyId: number, id: number) {
             findByIdCalls.push([pharmacyId, id]);
-            return new WeeklySchedule(id, 12, 1, [validDay]);
+            return new WeeklySchedule(id, 2026, 12, 1, [validDay]);
         },
         async getAllData() {
             return [];
@@ -55,6 +56,7 @@ describe("WeeklyScheduleController", () => {
             7,
             [
                 {
+                    year: 2026,
                     month: 12,
                     startDay: 1,
                     daysOfWeek: [validDay],
@@ -76,7 +78,7 @@ describe("WeeklyScheduleController", () => {
         assert.equal(http.state.statusCode, 200);
         assert.deepEqual(
             http.state.body,
-            new WeeklySchedule(4, 12, 1, [validDay]),
+            new WeeklySchedule(4, 2026, 12, 1, [validDay]),
         );
         assert.deepEqual(http.errors, []);
     });
@@ -103,6 +105,17 @@ describe("WeeklyScheduleController", () => {
                 {
                     ...validSchedule,
                     daysOfWeek: [{ ...validDay, dayOfWeek: 7 }],
+                },
+            ],
+        ],
+        [
+            "a start day that does not exist in the selected month",
+            [
+                {
+                    ...validSchedule,
+                    year: 2025,
+                    month: 2,
+                    startDay: 29,
                 },
             ],
         ],

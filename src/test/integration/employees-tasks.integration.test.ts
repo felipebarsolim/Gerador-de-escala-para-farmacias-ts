@@ -147,8 +147,8 @@ test("wires task routes through the service and SQLite repository", async () => 
     const emptyListResponse = await fetch(`${baseUrl}/api/tasks`, {
         headers: authHeaders(),
     });
-    assert.equal(emptyListResponse.status, 404);
-    assert.equal((await emptyListResponse.json()).type, "NotFound");
+    assert.equal(emptyListResponse.status, 200);
+    assert.deepEqual(await emptyListResponse.json(), []);
 });
 
 test("updates a task via PATCH and reads id back by id", async () => {

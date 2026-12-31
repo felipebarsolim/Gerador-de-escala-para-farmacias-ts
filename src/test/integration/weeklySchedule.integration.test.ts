@@ -59,8 +59,9 @@ test("finds a weekly schedule by ID", async () => {
 
     const weeklyScheduleData = [
         {
+            year: 2026,
             month: 12,
-            startDay: 1,
+            startDay: 29,
             daysOfWeek: [
                 {
                     id: 1,
@@ -87,6 +88,9 @@ test("finds a weekly schedule by ID", async () => {
 
     assert.equal(createResponse.status, 201);
     const [createdSchedule] = await createResponse.json();
+    assert.equal(createdSchedule.endDay, 4);
+    assert.equal(createdSchedule.endMonth, 1);
+    assert.equal(createdSchedule.endYear, 2027);
 
     const findResponse = await fetch(
         `${baseUrl}/api/weekly-schedule/${createdSchedule.id}`,
@@ -97,8 +101,9 @@ test("finds a weekly schedule by ID", async () => {
 
     const replacementPayload = [
         {
-            month: 12,
-            startDay: 3,
+            year: 2027,
+            month: 1,
+            startDay: 1,
             daysOfWeek: [
                 {
                     id: 2,
@@ -126,7 +131,12 @@ test("finds a weekly schedule by ID", async () => {
     assert.equal(replacementResponse.status, 201);
     const [replacedSchedule] = await replacementResponse.json();
     assert.equal(replacedSchedule.id, createdSchedule.id);
-    assert.equal(replacedSchedule.startDay, 3);
+    assert.equal(replacedSchedule.year, 2027);
+    assert.equal(replacedSchedule.month, 1);
+    assert.equal(replacedSchedule.startDay, 1);
+    assert.equal(replacedSchedule.endDay, 7);
+    assert.equal(replacedSchedule.endMonth, 1);
+    assert.equal(replacedSchedule.endYear, 2027);
     assert.deepEqual(replacedSchedule.daysOfWeek, [
         {
             id: 2,
@@ -140,10 +150,17 @@ test("finds a weekly schedule by ID", async () => {
     });
     assert.equal(allSchedulesResponse.status, 200);
     const allSchedules = (await allSchedulesResponse.json()) as Array<{
+        year: number;
         month: number;
         startDay: number;
+        endDay: number;
+        endMonth: number;
+        endYear: number;
     }>;
     assert.equal(allSchedules.length, 1);
+    assert.equal(allSchedules[0]?.year, 2027);
+    assert.equal(allSchedules[0]?.month, 1);
+    assert.equal(allSchedules[0]?.startDay, 1);
 
     const missingResponse = await fetch(
         `${baseUrl}/api/weekly-schedule/999999`,

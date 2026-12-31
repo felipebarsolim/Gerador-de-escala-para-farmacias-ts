@@ -103,10 +103,7 @@ export class TaskService {
     }
 
     async findAll(pharmacyId: number): Promise<Task[]> {
-        const tasks = await this.taskRepository.findAll(pharmacyId);
-        if (tasks.length === 0)
-            throw new ApiError("No data founded", "NotFound", 404);
-        return tasks;
+        return await this.taskRepository.findAll(pharmacyId);
     }
 
     async findById(pharmacyId: number, id: number): Promise<Task> {

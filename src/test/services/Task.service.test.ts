@@ -131,16 +131,11 @@ describe("TaskService", () => {
             assert.equal(calls.findAll, 1);
         });
 
-        it("throws not found when no tasks exist", async () => {
+        it("returns an empty list when no tasks exist", async () => {
             const { repository } = createRepository({ tasks: [] });
             const service = new TaskService(repository);
 
-            await assertApiError(
-                service.findAll(7),
-                "NotFound",
-                404,
-                "No data founded",
-            );
+            assert.deepEqual(await service.findAll(7), []);
         });
     });
 
