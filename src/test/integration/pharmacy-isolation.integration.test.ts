@@ -114,6 +114,20 @@ test("isolates every entity route by pharmacy", async () => {
     let serviceScheduleId: number | undefined;
 
     try {
+        const emptyEmployeeList = await fetchForPharmacy(
+            "/api/employees",
+            pharmacyBHeaders,
+        );
+        assert.equal(emptyEmployeeList.status, 200);
+        assert.deepEqual(await emptyEmployeeList.json(), []);
+
+        const emptyCustomerTrafficList = await fetchForPharmacy(
+            "/api/customer-traffic",
+            pharmacyBHeaders,
+        );
+        assert.equal(emptyCustomerTrafficList.status, 200);
+        assert.deepEqual(await emptyCustomerTrafficList.json(), []);
+
         const employeeResponse = await fetchForPharmacy(
             "/api/employees",
             pharmacyBHeaders,
@@ -249,10 +263,6 @@ test("isolates every entity route by pharmacy", async () => {
             "DELETE /api/tasks/:id",
         );
 
-        await assertNotFound(
-            await fetchForPharmacy("/api/customer-traffic", pharmacyAHeaders),
-            "GET /api/customer-traffic",
-        );
         await assertNoPharmacyBData(
             await fetchForPharmacy("/api/customer-traffic", pharmacyAHeaders),
             "GET /api/customer-traffic",

@@ -118,15 +118,7 @@ export class CustomerTrafficService {
     }
 
     async findAll(pharmacyId: number): Promise<CustomerTraffic[]> {
-        const customerTraffic =
-            await this.customerTrafficRepository.findAll(pharmacyId);
-        if (customerTraffic.length === 0)
-            throw new ApiError(
-                "Customer Traffic data is empty",
-                "NotFound",
-                404,
-            );
-        return customerTraffic;
+        return await this.customerTrafficRepository.findAll(pharmacyId);
     }
 
     async findById(

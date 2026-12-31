@@ -106,6 +106,7 @@ export class ServiceScheduleService {
         const pendingTasks = tasks.filter((task) => !task.isFinished);
         const schedules: ServiceSchedule[] = [];
         const employeeFinishTimes = new Map<string, number>();
+        const MIN_FREE_EMPLOYEE = 2;
 
         for (let day = startDay; day <= finalDay; day++) {
             const dailySchedule = new ServiceSchedule(
@@ -136,8 +137,6 @@ export class ServiceScheduleService {
 
                 if (isPeakHour) continue;
 
-                const MIN_FREE_EMPLOYEE = 3;
-
                 const availableEmployees = employees.filter(
                     (employee) =>
                         !employee.isWorking &&
@@ -150,7 +149,7 @@ export class ServiceScheduleService {
                 );
                 let assignedThisHour = 0;
 
-                if (availableEmployees.length <= 3) continue;
+                if (assignableCount === 0) continue;
 
                 /**
                  * To be implemented later: break time

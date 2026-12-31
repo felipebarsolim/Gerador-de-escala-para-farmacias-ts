@@ -224,16 +224,11 @@ describe("CustomerTrafficService", () => {
             assert.deepEqual(calls.findAll, [7]);
         });
 
-        it("throws not found when the repository is empty", async () => {
+        it("returns an empty list when the repository is empty", async () => {
             const { repository } = createRepository({ traffic: [] });
             const service = new CustomerTrafficService(repository);
 
-            await assertApiError(
-                service.findAll(7),
-                "NotFound",
-                404,
-                "Customer Traffic data is empty",
-            );
+            assert.deepEqual(await service.findAll(7), []);
         });
     });
 

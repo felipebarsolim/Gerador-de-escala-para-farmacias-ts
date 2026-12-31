@@ -1,6 +1,6 @@
 import { User } from "../entities/User.js";
 import { RefreshTokenRepository } from "../repositories/RefreshTokenRepository.js";
-import { UserRepository } from "../repositories/UserRepository.js";
+import { IUser, UserRepository } from "../repositories/UserRepository.js";
 import { ApiError } from "../utils/APIerror.js";
 import { signAuthToken } from "../utils/jwt.js";
 import { verifyPassword } from "../utils/password.js";
@@ -32,6 +32,14 @@ export class AuthService {
         );
         if (!ok || user === null) {
             throw new ApiError("Invalid credentials", "Unauthorized", 401);
+        }
+        return user;
+    }
+
+    async getCurrentUser(userId: number): Promise<IUser> {
+        const user = await this.userRepository.findById(userId);
+        if (!user) {
+            throw new ApiError("Unauthorized Request", "Unauthorized", 401);
         }
         return user;
     }

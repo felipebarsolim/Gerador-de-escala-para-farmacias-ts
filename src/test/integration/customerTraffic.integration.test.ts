@@ -52,6 +52,11 @@ test("update customer traffic via PATCH and reads id back by id", async () => {
             hour: 7,
             customerVolume: 30,
         },
+        {
+            dayOfWeek: 2,
+            hour: 7,
+            customerVolume: 18,
+        },
     ];
 
     const createResponse = await fetch(`${baseUrl}/api/customer-traffic`, {
@@ -65,7 +70,9 @@ test("update customer traffic via PATCH and reads id back by id", async () => {
 
     assert.equal(createResponse.status, 201);
 
-    const createdCustomerTraffic = (await createResponse.json())[0];
+    const createdCustomerTraffics = await createResponse.json();
+    assert.equal(createdCustomerTraffics.length, 2);
+    const createdCustomerTraffic = createdCustomerTraffics[0];
 
     const patched = await patchJson(
         `/api/customer-traffic/${createdCustomerTraffic.id}`,
@@ -107,11 +114,13 @@ test("update customer traffic via PATCH and reads id back by id", async () => {
     );
     assert.equal(wrongType.status, 400);
 
-    const deleteResponse = await fetch(
-        `${baseUrl}/api/customer-traffic/${createdCustomerTraffic.id}`,
-        { method: "DELETE", headers: authHeaders() },
-    );
-    assert.equal(deleteResponse.status, 200);
+    for (const traffic of createdCustomerTraffics) {
+        const deleteResponse = await fetch(
+            `${baseUrl}/api/customer-traffic/${traffic.id}`,
+            { method: "DELETE", headers: authHeaders() },
+        );
+        assert.equal(deleteResponse.status, 200);
+    }
 });
 
 after(async () => {
