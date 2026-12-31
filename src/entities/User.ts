@@ -1,4 +1,4 @@
-import { IUser } from "../repositories/UserRepository.js";
+import type { IUser, UserStatus } from "../repositories/UserRepository.js";
 
 export class User implements IUser {
     constructor(
@@ -7,5 +7,7 @@ export class User implements IUser {
         public email: string,
         public passwordHash: string,
         public pharmacyId: number,
+        public role: string,
+        public status: UserStatus,
     ) {}
 }

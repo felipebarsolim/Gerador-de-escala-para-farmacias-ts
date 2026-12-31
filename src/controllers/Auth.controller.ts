@@ -52,6 +52,48 @@ export class AuthController {
         }
     }
 
+    async signUpWithoutInviteCode(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const { name, email, password, pharmacyName } = req.body ?? {};
+
+            if (
+                typeof name !== "string" ||
+                typeof email !== "string" ||
+                typeof password !== "string" ||
+                typeof pharmacyName !== "string"
+            ) {
+                throw new ApiError(
+                    "Name, email, password and pharmacyName are required",
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            const user = await this.authService.signUpWithoutdInviteCode({
+                name,
+                email,
+                password,
+                pharmacyName,
+            });
+
+            const session = await this.authService.issueSession(user);
+            setAuthCookies(res, session.accessToken, session.refreshToken);
+            res.status(201).json({
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                pharmacyId: user.pharmacyId,
+            });
+        } catch (err) {
+            next(err);
+        }
+    }
+
     async refresh(
         req: Request,
         res: Response,

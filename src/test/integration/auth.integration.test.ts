@@ -143,6 +143,34 @@ test("logs in with valid credentials without returning the password hash", async
     assert.equal(revokedRefresh.status, 401);
 });
 
+test("signs up an owner and starts an authenticated session", async () => {
+    const email = `signup-${randomUUID()}@example.test`;
+    const password = `Signup-${randomUUID()}`;
+    const result = await postJson("/api/auth/signup", {
+        name: "New Owner",
+        email,
+        password,
+        pharmacyName: `Signup Pharmacy ${randomUUID()}`,
+    });
+
+    assert.equal(result.status, 201);
+    assert.equal(result.body.email, email);
+    assert.equal(result.body.name, "New Owner");
+    assert.equal(result.body.role, "owner");
+    assert.equal("passwordHash" in result.body, false);
+
+    const accessCookie = await cookieFrom(result.headers, "auth_token");
+    const authenticatedResponse = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { cookie: accessCookie },
+    });
+    assert.equal(authenticatedResponse.status, 200);
+    assert.equal((await authenticatedResponse.json()).email, email);
+
+    const login = await postJson("/api/auth/login", { email, password });
+    assert.equal(login.status, 200);
+    assert.equal(login.body.email, email);
+});
+
 test("rejects invalid login credentials", async () => {
     const result = await postJson("/api/auth/login", {
         email: adminEmail,

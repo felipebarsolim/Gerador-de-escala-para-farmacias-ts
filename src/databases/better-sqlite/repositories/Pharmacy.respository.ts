@@ -16,8 +16,8 @@ export class KnexPharmacyRepository implements PharmacyRepository {
         return new Pharmacy(row.id, row.name);
     }
 
-    async create(name: string): Promise<IPharmacy> {
-        const [newPharmacy] = await connection(this.tableName)
+    async create(name: string, transaction = connection): Promise<IPharmacy> {
+        const [newPharmacy] = await transaction(this.tableName)
             .insert({
                 name,
             })

@@ -49,6 +49,8 @@ export async function seed(knex: Knex): Promise<void> {
             email,
             password_hash: await hashPassword(password),
             pharmacy_id: pharmacy.id,
+            role: "admin",
+            status: "active",
         });
     });
 }

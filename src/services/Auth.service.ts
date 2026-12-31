@@ -1,6 +1,7 @@
 import { User } from "../entities/User.js";
-import { RefreshTokenRepository } from "../repositories/RefreshTokenRepository.js";
-import { IUser, UserRepository } from "../repositories/UserRepository.js";
+import type { RefreshTokenRepository } from "../repositories/RefreshTokenRepository.js";
+import type { SignInRepository, SignUp } from "../repositories/SignUp.js";
+import type { IUser, UserRepository } from "../repositories/UserRepository.js";
 import { ApiError } from "../utils/APIerror.js";
 import { signAuthToken } from "../utils/jwt.js";
 import { verifyPassword } from "../utils/password.js";
@@ -21,6 +22,7 @@ export class AuthService {
     constructor(
         private readonly userRepository: UserRepository,
         private readonly refreshTokenRepository: RefreshTokenRepository,
+        private readonly signUpRepository: SignInRepository,
     ) {}
 
     async login(email: string, password: string): Promise<User> {
@@ -58,6 +60,56 @@ export class AuthService {
             }),
             refreshToken,
         };
+    }
+
+    async signUpWithoutdInviteCode(dto: SignUp): Promise<User> {
+        const name = dto.name.trim();
+        const email = dto.email.trim().toLowerCase();
+        const pharmacyName = dto.pharmacyName.trim();
+        const role = "owner";
+        const status = "active";
+
+        if (!name || !pharmacyName) {
+            throw new ApiError(
+                "Name and pharmacy name are required",
+                "ValidationError",
+                400,
+            );
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            throw new ApiError("Invalid email", "ValidationError", 400);
+        }
+        if (dto.password.length < 8) {
+            throw new ApiError(
+                "Password mus have at least 8 characters",
+                "ValidationError",
+                400,
+            );
+        }
+
+        const existing = await this.userRepository.findByEmail(email);
+        if (existing) {
+            throw new ApiError("Email already registered", "Conflict", 409);
+        }
+
+        const newUser = await this.signUpRepository.create({
+            name,
+            email,
+            pharmacyName,
+            password: dto.password,
+            role,
+            status,
+        });
+
+        if (newUser === null) {
+            throw new ApiError(
+                "Not possible create user",
+                "ValidationError",
+                400,
+            );
+        }
+
+        return newUser;
     }
 
     async refresh(refreshToken: string): Promise<Session> {

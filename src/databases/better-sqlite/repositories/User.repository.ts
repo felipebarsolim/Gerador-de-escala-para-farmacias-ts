@@ -1,5 +1,9 @@
 import { User } from "../../../entities/User.js";
-import { IUser, UserRepository } from "../../../repositories/UserRepository.js";
+import {
+    IUser,
+    UserRepository,
+    UserStatus,
+} from "../../../repositories/UserRepository.js";
 import connection from "../connection.js";
 
 interface UserRow {
@@ -8,6 +12,8 @@ interface UserRow {
     email: string;
     password_hash: string;
     pharmacy_id: number;
+    role: string;
+    status: UserStatus;
 }
 
 export class KnexUserRepository implements UserRepository {
@@ -19,6 +25,8 @@ export class KnexUserRepository implements UserRepository {
             row.email,
             row.password_hash,
             row.pharmacy_id,
+            row.role,
+            row.status,
         );
     }
 
@@ -27,13 +35,18 @@ export class KnexUserRepository implements UserRepository {
         email: string,
         passwordHash: string,
         pharmacyId: number,
+        role: string,
+        status: UserStatus,
+        transaction = connection,
     ): Promise<IUser> {
-        const [newUser] = await connection(this.tableName)
+        const [newUser] = await transaction(this.tableName)
             .insert({
                 name,
                 email,
                 password_hash: passwordHash,
                 pharmacy_id: pharmacyId,
+                role,
+                status,
             })
             .returning("*");
         return this.toDomain(newUser);
