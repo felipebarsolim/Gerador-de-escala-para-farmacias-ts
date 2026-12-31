@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../../shared/api";
 import type { Employee, LoadState, ServiceSchedule } from "../types";
+import { createServiceScheduleSchema } from "../createServiceScheduleSchema";
 
 function fetchServiceScheduleData() {
     return Promise.all([
@@ -9,7 +10,9 @@ function fetchServiceScheduleData() {
     ]);
 }
 
-export function useServiceSchedule() {
+export type FieldError = Partial<Record<"finalDay", string>>;
+
+export function useServiceSchedule(onSuccess?: () => void) {
     const [serviceSchedules, setServiceSchedules] = useState<ServiceSchedule[]>(
         [],
     );
@@ -19,6 +22,7 @@ export function useServiceSchedule() {
     const [finalDay, setFinalDay] = useState(6);
     const [formError, setFormError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [fieldError, setFieldError] = useState<FieldError>({});
 
     useEffect(() => {
         let isCurrent = true;
@@ -42,24 +46,33 @@ export function useServiceSchedule() {
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setFormError(null);
-        if (startDay > finalDay) {
-            setFormError(
-                "O primeiro dia deve ser anterior ou igual ao último dia",
-            );
+
+        const result = createServiceScheduleSchema.safeParse({
+            startDay,
+            finalDay,
+        });
+        if (!result.success) {
+            const error: FieldError = {};
+            for (const issue of result.error.issues) {
+                const field = issue.path[0] as keyof FieldError;
+                error[field] ??= issue.message;
+            }
+            setFieldError(error);
             return;
         }
-
+        setFieldError({});
         setSaving(true);
         try {
             const schedules = await api<ServiceSchedule[]>(
                 "/api/service-schedule",
                 {
                     method: "POST",
-                    body: JSON.stringify({ startDay, finalDay }),
+                    body: JSON.stringify(result.data),
                 },
             );
             setServiceSchedules(schedules);
             setLoadState("ready");
+            onSuccess?.();
         } catch {
             setFormError(
                 "Não foi possível gerar a escala de serviços. Verifique funcionários, tarefas e horários.",
@@ -77,6 +90,7 @@ export function useServiceSchedule() {
         finalDay,
         formError,
         saving,
+        fieldError,
         onStartDayChange: setStartDay,
         onFinalDayChange: setFinalDay,
         onSubmit,
