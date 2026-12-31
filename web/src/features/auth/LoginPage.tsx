@@ -47,12 +47,13 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     return (
         <section className="flex flex-col min-h-screen items-center justify-center bg-background p-4">
             <div className="w-full max-w-md rounded-card border border-border bg-surface p-6 shadow-sm">
-                <h2 className="text-base font-bold">Login</h2>
-                <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-                    <label className="flex flex-col gap-2 text-sm mt-10">
+                <h2 className="text-base font-bold mb-7">Login</h2>
+                <form onSubmit={handleSubmit} className="flex flex-col gap-7">
+                    <label className="flex flex-col gap-4 text-sm">
                         Email
                         <input
-                            type="text"
+                            type="email"
+                            autoComplete="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="min-h-11 rounded-lg border border-border px-3"
@@ -67,6 +68,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                         Senha
                         <input
                             type="password"
+                            autoComplete="current-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className="min-h-11 rounded-lg border border-border px-3"
@@ -83,7 +85,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     <button
                         type="submit"
                         disabled={saving}
-                        className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50 mt-7"
+                        className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
                     >
                         {saving ? "Entrando..." : "Entrar"}
                     </button>
