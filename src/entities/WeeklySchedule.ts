@@ -42,11 +42,7 @@ export class WeeklySchedule implements IWeeklySchedule {
         public startDay: number,
         public daysOfWeek: IDayOfWeek[],
     ) {
-        const { endDate } = getWeeklyScheduleDateRange(
-            year,
-            month,
-            startDay,
-        );
+        const { endDate } = getWeeklyScheduleDateRange(year, month, startDay);
         this.endDay = endDate.getUTCDate();
         this.endMonth = endDate.getUTCMonth() + 1;
         this.endYear = endDate.getUTCFullYear();

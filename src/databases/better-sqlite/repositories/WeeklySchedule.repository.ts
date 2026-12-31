@@ -178,16 +178,18 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                 item.startDay,
             );
             if (
-                data.slice(0, index).some((week) =>
-                    weeklyScheduleDateRangesOverlap(
-                        itemRange,
-                        getWeeklyScheduleDateRange(
-                            week.year,
-                            week.month,
-                            week.startDay,
+                data
+                    .slice(0, index)
+                    .some((week) =>
+                        weeklyScheduleDateRangesOverlap(
+                            itemRange,
+                            getWeeklyScheduleDateRange(
+                                week.year,
+                                week.month,
+                                week.startDay,
+                            ),
                         ),
-                    ),
-                )
+                    )
             ) {
                 throw new ApiError(
                     "Submitted schedules cannot have overlapping 7-day ranges",
