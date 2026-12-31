@@ -10,6 +10,6 @@ export const createServiceScheduleSchema = z
         error: "o dia final não pode ser antes do dia inicial",
     });
 
-export type createServiceScheduleInput = z.infer<
+export type CreateServiceScheduleInput = z.infer<
     typeof createServiceScheduleSchema
 >;

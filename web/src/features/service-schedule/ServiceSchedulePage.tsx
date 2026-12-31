@@ -13,7 +13,7 @@ export function ServiceSchedulePage() {
                 Escala de serviços
             </h2>
             <button
-                aria-label="Criar Tarefa"
+                aria-label="Criar Agenda de trabalho"
                 onClick={() => setIsModalOpen(true)}
                 className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
             >
