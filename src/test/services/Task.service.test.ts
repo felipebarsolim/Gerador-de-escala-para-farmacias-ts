@@ -9,7 +9,14 @@ import type {
 import { TaskService } from "../../services/Task.service.js";
 import { assertApiError } from "../helpers/assertApiError.js";
 
-const task = new Task(1, "Conferir estoque", "60", "pharmacist", "técnica", 3);
+const task = new Task(
+    1,
+    "Conferir estoque",
+    "60",
+    ["pharmacist", "attendant"],
+    "técnica",
+    3,
+);
 const validData: CreateTaskDTO = {
     name: task.name,
     category: task.category,
@@ -80,9 +87,14 @@ describe("TaskService", () => {
                 "name must be non-empty",
             ],
             [
-                "a blank required role",
-                { ...validData, requiredRole: " " },
-                "requiredRole must be non-empty",
+                "an empty required role array",
+                { ...validData, requiredRole: [] },
+                "requiredRole must be a non-empty array",
+            ],
+            [
+                "a blank required role item",
+                { ...validData, requiredRole: ["pharmacist", " "] },
+                "requiredRole items must be non-empty strings",
             ],
             [
                 "a zero duration",
@@ -120,6 +132,64 @@ describe("TaskService", () => {
                 assert.equal(calls.create.length, 0);
             });
         }
+
+        it("rejects a scalar required role", async () => {
+            const { repository, calls } = createRepository();
+            const service = new TaskService(repository);
+            const data = {
+                ...validData,
+                requiredRole: "pharmacist",
+            } as unknown as CreateTaskDTO;
+
+            await assertApiError(
+                service.create(7, data),
+                "ValidationError",
+                400,
+                "requiredRole must be a non-empty array",
+            );
+            assert.equal(calls.create.length, 0);
+        });
+    });
+
+    describe("update", () => {
+        it("delegates multiple required roles to the repository", async () => {
+            const { repository, calls } = createRepository();
+            const service = new TaskService(repository);
+
+            await service.update(7, 1, {
+                requiredRole: ["pharmacist", "attendant"],
+            });
+
+            assert.deepEqual(calls.update, [
+                [7, 1, { requiredRole: ["pharmacist", "attendant"] }],
+            ]);
+        });
+
+        it("rejects an empty required role array", async () => {
+            const { repository, calls } = createRepository();
+            const service = new TaskService(repository);
+
+            await assertApiError(
+                service.update(7, 1, { requiredRole: [] }),
+                "ValidationError",
+                400,
+                "requiredRole must be a non-empty array",
+            );
+            assert.equal(calls.update.length, 0);
+        });
+
+        it("rejects blank required role items", async () => {
+            const { repository, calls } = createRepository();
+            const service = new TaskService(repository);
+
+            await assertApiError(
+                service.update(7, 1, { requiredRole: ["attendant", " "] }),
+                "ValidationError",
+                400,
+                "requiredRole items must be non-empty strings",
+            );
+            assert.equal(calls.update.length, 0);
+        });
     });
 
     describe("findAll", () => {

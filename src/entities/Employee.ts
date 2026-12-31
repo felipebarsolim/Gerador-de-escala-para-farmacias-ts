@@ -19,9 +19,9 @@ export interface IEmployee {
 
     /**
      * Verify if employee's role can perform the task
-     * @param currentTime
+     * @param requiredRoles
      */
-    canPerformRole(requiredRole: string): boolean;
+    canPerformRole(requiredRoles: string[]): boolean;
 }
 
 export class Employee implements IEmployee {
@@ -51,7 +51,7 @@ export class Employee implements IEmployee {
         );
     }
 
-    canPerformRole(requiredRole: string): boolean {
-        return this.role === requiredRole || this.role === "manager";
+    canPerformRole(requiredRoles: string[]): boolean {
+        return requiredRoles.includes(this.role) || this.role === "manager";
     }
 }

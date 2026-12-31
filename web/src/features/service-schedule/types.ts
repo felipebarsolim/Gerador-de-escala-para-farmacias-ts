@@ -5,7 +5,7 @@ export interface ScheduledTask {
     id: number;
     name: string;
     category: string;
-    requiredRole: string;
+    requiredRole: string[];
 }
 
 export interface ScheduledService {

@@ -4,7 +4,7 @@ export interface CreateTaskDTO {
     name: string;
     category: string;
     urgency: string;
-    requiredRole: string;
+    requiredRole: string[];
     expectedDuration: string;
 }
 
@@ -12,7 +12,7 @@ export interface UpdateTaskDTO {
     name?: string;
     category?: string;
     urgency?: string;
-    requiredRole?: string;
+    requiredRole?: string[];
     expectedDuration?: string;
     isFinished?: boolean;
     onGoing?: boolean;

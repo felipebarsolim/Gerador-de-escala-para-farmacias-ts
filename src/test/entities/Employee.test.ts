@@ -124,7 +124,7 @@ describe("Employee", () => {
                 [],
             );
 
-            assert.equal(employee.canPerformRole("pharmacist"), true);
+            assert.equal(employee.canPerformRole(["pharmacist"]), true);
         });
 
         it("rejects a role mismatch", () => {
@@ -135,14 +135,17 @@ describe("Employee", () => {
                 [],
             );
 
-            assert.equal(employee.canPerformRole("pharmacist"), false);
+            assert.equal(
+                employee.canPerformRole(["pharmacist", "manager"]),
+                false,
+            );
         });
 
         it("allows a manager to perform any requested role", () => {
             const manager = new Employee("employee-1", "Alex", "manager", []);
 
-            assert.equal(manager.canPerformRole("pharmacist"), true);
-            assert.equal(manager.canPerformRole("attendant"), true);
+            assert.equal(manager.canPerformRole(["pharmacist"]), true);
+            assert.equal(manager.canPerformRole(["attendant"]), true);
         });
 
         it("compares roles case-sensitively", () => {
@@ -153,7 +156,21 @@ describe("Employee", () => {
                 [],
             );
 
-            assert.equal(employee.canPerformRole("pharmacist"), false);
+            assert.equal(employee.canPerformRole(["pharmacist"]), false);
+        });
+
+        it("matches an employee against any required role", () => {
+            const employee = new Employee(
+                "employee-1",
+                "Alex",
+                "attendant",
+                [],
+            );
+
+            assert.equal(
+                employee.canPerformRole(["pharmacist", "attendant"]),
+                true,
+            );
         });
     });
 });
