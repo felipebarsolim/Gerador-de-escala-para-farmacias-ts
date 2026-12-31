@@ -143,7 +143,7 @@ test("isolates every entity route by pharmacy", async () => {
             {
                 name: "Pharmacy B task",
                 urgency: "4",
-                requiredRole: "attendant",
+                requiredRole: ["attendant"],
                 category: "execução",
                 expectedDuration: "2",
             },

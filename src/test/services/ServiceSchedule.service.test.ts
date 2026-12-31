@@ -86,8 +86,8 @@ describe("ServiceScheduleService", () => {
                 ]),
         );
         const tasks = [
-            new Task(1, "Task one", "2", "attendant", "execução", 5),
-            new Task(2, "Task two", "1", "attendant", "execução", 4),
+            new Task(1, "Task one", "2", ["attendant"], "execução", 5),
+            new Task(2, "Task two", "1", ["attendant"], "execução", 4),
         ];
         const { service, savedSchedules, repositoryPharmacyIds } =
             createService(employees, tasks, [new CustomerTraffic(1, 1, 8, 31)]);
@@ -140,7 +140,7 @@ describe("ServiceScheduleService", () => {
                 ]),
         );
         const tasks = [
-            new Task(1, "Task one", "1", "attendant", "execução", 5),
+            new Task(1, "Task one", "1", ["attendant"], "execução", 5),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
@@ -158,7 +158,8 @@ describe("ServiceScheduleService", () => {
                 ]),
         );
         const tasks = [1, 2, 3, 4, 5].map(
-            (id) => new Task(id, `Task ${id}`, "5", "attendant", "execução", 5),
+            (id) =>
+                new Task(id, `Task ${id}`, "5", ["attendant"], "execução", 5),
         );
         const { service, savedSchedules } = createService(employees, tasks);
 
@@ -188,7 +189,7 @@ describe("ServiceScheduleService", () => {
             ]),
         ];
         const tasks = [
-            new Task(1, "Attendant task", "5", "attendant", "execução", 5),
+            new Task(1, "Attendant task", "5", ["attendant"], "execução", 5),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
@@ -211,7 +212,7 @@ describe("ServiceScheduleService", () => {
                 ]),
         );
         const tasks = [
-            new Task(1, "Task one", "1", "attendant", "execução", 5),
+            new Task(1, "Task one", "1", ["attendant"], "execução", 5),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
@@ -229,8 +230,15 @@ describe("ServiceScheduleService", () => {
                 ]),
         );
         const tasks = [
-            new Task(1, "Cashier task", "1", "cashier", "financeiro", 5),
-            new Task(2, "Attendant task", "1", "attendant", "execução", 3),
+            new Task(1, "Cashier task", "1", ["cashier"], "financeiro", 5),
+            new Task(
+                2,
+                "Attendant task",
+                "1",
+                ["cashier", "attendant"],
+                "execução",
+                3,
+            ),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
 
@@ -250,8 +258,16 @@ describe("ServiceScheduleService", () => {
                 ]),
         );
         const tasks = [
-            new Task(1, "Finished task", "1", "attendant", "execução", 5, true),
-            new Task(2, "Pending Task", "1", "attendant", "execução", 1),
+            new Task(
+                1,
+                "Finished task",
+                "1",
+                ["attendant"],
+                "execução",
+                5,
+                true,
+            ),
+            new Task(2, "Pending Task", "1", ["attendant"], "execução", 1),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
         await service.create(7, 1, 1);
@@ -278,7 +294,7 @@ describe("ServiceScheduleService", () => {
         ];
 
         const tasks = [
-            new Task(1, "Pharmacist Task", "1", "pharmacist", "técnica", 5),
+            new Task(1, "Pharmacist Task", "1", ["pharmacist"], "técnica", 5),
         ];
 
         const { service, savedSchedules } = createService(employees, tasks);
@@ -305,8 +321,8 @@ describe("ServiceScheduleService", () => {
             ]),
         ];
         const tasks = [
-            new Task(1, "Task one", "1", "attendant", "execução", 5),
-            new Task(2, "Task two", "1", "attendant", "execução", 4),
+            new Task(1, "Task one", "1", ["attendant"], "execução", 5),
+            new Task(2, "Task two", "1", ["attendant"], "execução", 4),
         ];
         const { service, savedSchedules } = createService(employees, tasks);
         await service.create(7, 1, 1);
@@ -321,7 +337,7 @@ describe("ServiceScheduleService", () => {
                 ]),
         );
         const tasks = [
-            new Task(1, "Task one", "1", "attendant", "execução", 5),
+            new Task(1, "Task one", "1", ["attendant"], "execução", 5),
         ];
         const { service, savedSchedules } = createService(employees, tasks, [
             new CustomerTraffic(1, 1, 7, 30),

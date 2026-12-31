@@ -11,8 +11,8 @@ A complete web system (backend + frontend in the same repository) that
 generates a pharmacy's daily service schedule from the available employees,
 the pending tasks, and the hourly customer flow. It manages employees, tasks,
 customer traffic, and the team's weekly schedule, then distributes tasks hour
-by hour following business rules (a minimum number of employees free at the
-counter, peak hours, breaks).
+by hour following business rules (at least two employees free at the counter,
+peak hours, breaks).
 
 ## Stack
 
@@ -104,14 +104,15 @@ store and resend the cookies — e.g. `curl -c cookies.txt` on login and
 
 Conventions:
 
-- `dayOfWeek` / `day` / `startDay` / `finalDay`: integer from `0` (Sunday) to
-  `6` (Saturday).
+- `dayOfWeek` / `day` / `finalDay`: integer from `0` (Sunday) to `6`
+  (Saturday). In weekly schedule requests, `startDay` is the calendar day
+  (1–31) in the selected `month` and `year`; in service schedule requests, it
+  is a weekday (0–6).
 - `hour`: integer from `7` to `23` (the opening hours considered).
 - Success responses are the JSON object/array itself (no envelope).
 - A successful `DELETE` returns `200` with an **empty body**.
-- Empty lists: employees, weekly schedule, and service schedule return
-  `200 []`; **tasks and customer traffic return `404`** when there are no
-  records (current behavior, documented as-is).
+- Empty lists: employees, tasks, customer traffic, weekly schedule, and service
+  schedule return `200 []`.
 
 ### Error format
 
@@ -200,7 +201,12 @@ Errors: none specific.
 Success `200`:
 
 ```json
-{ "id": 1, "pharmacyId": 1 }
+{
+  "id": 1,
+  "name": "ADMIN",
+  "email": "admin@farmacia.com",
+  "pharmacyId": 1
+}
 ```
 
 Errors: the common `401` (no valid session) — log in/refresh.
@@ -288,37 +294,37 @@ Success `200` with an empty body.
 
 ### Tasks — `/api/tasks` (authenticated)
 
-Task object (responses). Mind the types: on **creation**, `urgency` and
-`expectedDuration` are **strings**; in the response, `urgency` comes back as a
-number and `expectedDuration` stays a string (hours):
+Task object (responses). `urgency` and `expectedDuration` are strings;
+`requiredRole` is an array of role names:
 
 ```json
 {
   "id": 1,
   "name": "Conferir validade dos medicamentos",
   "expectedDuration": "2",
-  "requiredRole": "atendente",
+  "requiredRole": ["atendente", "farmacêutico"],
   "category": "execução",
-  "urgency": 4,
+  "urgency": "4",
   "isFinished": false,
   "onGoing": false
 }
 ```
 
 `category` only accepts: `execução`, `financeiro`, `treinamento`, `técnica`.
-`requiredRole` must exactly match some employee's `role` for the task to be
-allocated when the schedule is generated.
+`requiredRole` must be a non-empty array of non-empty strings. During schedule
+generation, an employee can perform a task if their role exactly matches any
+item in `requiredRole`; managers can perform tasks with any required roles.
 
 #### `POST /api/tasks`
 
-Request (all fields required, all strings):
+Request (all fields required; `requiredRole` is an array):
 
 ```json
 {
   "name": "Conferir validade dos medicamentos",
   "category": "execução",
   "urgency": "4",
-  "requiredRole": "atendente",
+  "requiredRole": ["atendente", "farmacêutico"],
   "expectedDuration": "2"
 }
 ```
@@ -328,7 +334,9 @@ Success `201`: the created task object.
 | Status | When | Example | How to fix |
 | ------ | ---- | ------- | ---------- |
 | `400` | Missing/empty field | `{ "status": "Error", "type": "ValidationError", "message": "name must be non-empty" }` | Send all five fields filled in. |
-| `400` | Field is not a string | `{ "status": "Error", "type": "ValidationError", "message": "urgency must be a string" }` | Send `urgency`/`expectedDuration` as strings (`"4"`, `"2"`). |
+| `400` | `requiredRole` is missing, not an array, or empty | `{ "status": "Error", "type": "ValidationError", "message": "requiredRole must be a non-empty array" }` | Send one or more role names in an array. |
+| `400` | A `requiredRole` item is not a non-empty string | `{ "status": "Error", "type": "ValidationError", "message": "requiredRole items must be non-empty strings" }` | Send only non-empty role names. |
+| `400` | String field has the wrong type | `{ "status": "Error", "type": "ValidationError", "message": "urgency must be a string" }` | Send `name`, `category`, `urgency`, and `expectedDuration` as strings. |
 | `400` | Extra field | `{ "status": "Error", "type": "ValidationError", "message": "Invalid field foo" }` | Remove fields outside the five accepted ones. |
 | `400` | `urgency` outside 1–5 or not an integer | `{ "status": "Error", "type": "ValidationError", "message": "urgency must be between 1 and 5" }` | Use `"1"` to `"5"`. |
 | `400` | `expectedDuration` is not a positive integer | `{ "status": "Error", "type": "ValidationError", "message": "expectedDuration must be a positive integer" }` | Provide the hours as a positive integer string. |
@@ -336,11 +344,7 @@ Success `201`: the created task object.
 
 #### `GET /api/tasks`
 
-Success `200`: array of tasks.
-
-| Status | When | Example | How to fix |
-| ------ | ---- | ------- | ---------- |
-| `404` | No task registered | `{ "status": "Error", "type": "NotFound", "message": "No data founded" }` | Register a task with `POST /api/tasks` (an empty list returns 404, not `[]`). |
+Success `200`: array of tasks (`[]` if there are none).
 
 #### `GET /api/tasks/:id`
 
@@ -353,11 +357,12 @@ Success `200`: the task object.
 
 #### `PATCH /api/tasks/:id`
 
-Request (at least one field; accepted: `name`, `category`, `urgency`,
-`requiredRole`, `expectedDuration` as strings, and `isFinished` as a boolean):
+Request (at least one field; accepted: `name`, `category`, `urgency`, and
+`expectedDuration` as strings; `requiredRole` as a non-empty array of strings;
+and `isFinished` as a boolean):
 
 ```json
-{ "urgency": "5", "isFinished": true }
+{ "requiredRole": ["atendente", "farmacêutico"], "isFinished": true }
 ```
 
 Success `200`: the updated task object.
@@ -368,7 +373,9 @@ Success `200`: the updated task object.
 | `400` | Empty body | `{ "status": "Error", "type": "ValidationError", "message": "No fields to update" }` | Send at least one field. |
 | `400` | Field not allowed | `{ "status": "Error", "type": "ValidationError", "message": "Invalid field foo" }` | Use only the accepted fields. |
 | `400` | Invalid/empty string field | `{ "status": "Error", "type": "ValidationError", "message": "Task name is required" }` | Send non-empty strings. |
-| `400` | `expectedDuration` ≤ 0 or not numeric | `{ "status": "Error", "type": "ValidationError", "message": "Expected Duration must be a positive integer" }` | Provide positive hours. |
+| `400` | `requiredRole` is not a non-empty array | `{ "status": "Error", "type": "ValidationError", "message": "requiredRole must be a non-empty array" }` | Send one or more role names in an array. |
+| `400` | A `requiredRole` item is not a non-empty string | `{ "status": "Error", "type": "ValidationError", "message": "requiredRole items must be non-empty strings" }` | Send only non-empty role names. |
+| `400` | `expectedDuration` is not positive or numeric | `{ "status": "Error", "type": "ValidationError", "message": "Expected Duration must be a positive integer" }` | Provide positive hours as a string. |
 | `400` | `isFinished` is not a boolean | `{ "status": "Error", "type": "BAD_REQUEST", "message": "isFinished must be a boolean" }` | Send `true`/`false` without quotes. |
 | `404` | Task does not exist | `{ "status": "Error", "type": "NotFound", "message": "Task not found" }` | Check the id. |
 
@@ -410,11 +417,7 @@ Success `201`: array with the created records (including `id`).
 
 #### `GET /api/customer-traffic`
 
-Success `200`: array of records.
-
-| Status | When | Example | How to fix |
-| ------ | ---- | ------- | ---------- |
-| `404` | No record registered | `{ "status": "Error", "type": "NotFound", "message": "Customer Traffic data is empty" }` | Register records with `POST /api/customer-traffic`. |
+Success `200`: array of records (`[]` if there are none).
 
 #### `GET /api/customer-traffic/hour/:hour`
 
@@ -473,17 +476,21 @@ Success `200` with an empty body.
 
 ### Weekly schedule — `/api/weekly-schedule` (authenticated)
 
-Weekly schedule object (responses). `month` 1–12, `startDay` 1–31 (first day of
-the week), `endDay` computed (`startDay + 6`); `daysOfWeek[].dayOfWeek` 0–6;
-`timeSlot[].hour` 7–23; `employeeId` is an array of employee ids (strings)
-present at that hour:
+Weekly schedule object (responses). `year` 1900–9999, `month` 1–12, and
+`startDay` (the first day) are stored with the schedule. The end of the
+7-day period is represented by `endDay`, `endMonth`, and `endYear`.
+`daysOfWeek[].dayOfWeek` is 0–6; `timeSlot[].hour` is 7–23; `employeeId` is
+an array of employee ids (strings) present at that hour:
 
 ```json
 {
   "id": 1,
+  "year": 2026,
   "month": 12,
   "startDay": 28,
-  "endDay": 34,
+  "endDay": 3,
+  "endMonth": 1,
+  "endYear": 2027,
   "daysOfWeek": [
     {
       "id": 1,
@@ -497,13 +504,16 @@ present at that hour:
 #### `POST /api/weekly-schedule`
 
 Request: a non-empty **array** of schedules (same shape as above, without the
-schedule `id` and without `endDay`). If the same pharmacy already has a
-schedule with an overlapping 7-day period in the same month, it is **updated**
-(upsert) instead of duplicated; the cited employees' schedules are synced.
+schedule `id`, `endDay`, `endMonth`, or `endYear`). `year`, `month`, and
+`startDay` identify the first date of the period; the following six dates can
+fall in another month or year. If a schedule for the same pharmacy has an
+overlapping 7-day period, it is **updated** (upsert) instead of duplicated;
+the cited employees' schedules are synced.
 
 ```json
 [
   {
+    "year": 2026,
     "month": 12,
     "startDay": 28,
     "daysOfWeek": [
@@ -522,8 +532,8 @@ Success `201`: array with the created/updated schedules.
 | Status | When | Example | How to fix |
 | ------ | ---- | ------- | ---------- |
 | `400` | Body is not a non-empty array | `{ "status": "Error", "type": "ValidationError", "message": "Body must be a non-empty array of weekly schedules" }` | Send an array with at least one schedule. |
-| `400` | Field out of range/wrong type (the message points to the path) | `{ "status": "Error", "type": "ValidationError", "message": "body[0].month must be an integer from 1 to 12" }` | Fix the indicated field: `month` 1–12, `startDay` 1–31, `dayOfWeek` 0–6, `hour` 7–23, `id`s positive integers, `employeeId` an array of non-empty strings. |
-| `400` | Two schedules in the same submission with overlapping periods | `{ "status": "Error", "type": "ValidationError", "message": "Submitted schedules cannot have overlapping 7-day ranges" }` | Send one schedule per 7-day period. |
+| `400` | Field out of range/wrong type (the message points to the path) | `{ "status": "Error", "type": "ValidationError", "message": "body[0].month must be an integer from 1 to 12" }` | Fix the indicated field: `year` 1900–9999, `month` 1–12, `startDay` a valid date in that month and year, `dayOfWeek` 0–6, `hour` 7–23, `id`s positive integers, `employeeId` an array of non-empty strings. |
+| `400` | Two schedules in the same submission with overlapping 7-day periods | `{ "status": "Error", "type": "ValidationError", "message": "Submitted schedules cannot have overlapping 7-day ranges" }` | Send schedules with non-overlapping date ranges. |
 | `400` | Some `employeeId` does not exist in the pharmacy | `{ "status": "Error", "type": "ValidationError", "message": "some employee id has wrong syntax or don´t exists" }` | Register the employee first or fix the id. |
 
 #### `GET /api/weekly-schedule`
@@ -568,9 +578,9 @@ Generation result: one record per day, with the hour-by-hour allocations.
         "id": 3,
         "name": "Conferir validade dos medicamentos",
         "expectedDuration": "2",
-        "requiredRole": "atendente",
+        "requiredRole": ["atendente", "farmacêutico"],
         "category": "execução",
-        "urgency": 4,
+        "urgency": "4",
         "isFinished": false,
         "onGoing": false
       }
@@ -580,7 +590,7 @@ Generation result: one record per day, with the hour-by-hour allocations.
 ```
 
 Generation rules: pending tasks are allocated to a role-compatible employee,
-from highest to lowest urgency; at least 3 employees stay free for the
+from highest to lowest urgency; at least 2 employees stay free for the
 counter; at peak hours (flow > 30 customers) nobody is allocated to a task;
 break hours (13h, 15h, 16h) receive no allocation.
 

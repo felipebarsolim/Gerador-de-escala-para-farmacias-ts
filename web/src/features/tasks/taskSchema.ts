@@ -1,11 +1,25 @@
 import { z } from "zod";
 
+export const TASK_CATEGORIES = [
+    "execução",
+    "financeiro",
+    "treinamento",
+    "técnica",
+] as const;
+
 export const createTaskSchema = z.object({
     name: z.string().trim().min(2, "Nome precisa de pelo menos 2 caracteres"),
     requiredRole: z
-        .string()
-        .trim()
-        .min(2, "Cargo necessário precisa de pelo menos 2 caracteres"),
+        .array(
+            z
+                .string()
+                .trim()
+                .min(
+                    2,
+                    "Cada cargo necessário precisa de pelo menos 2 caracteres",
+                ),
+        )
+        .min(1, "Selecione pelo menos um cargo necessário"),
     expectedDuration: z
         .string()
         .trim()
@@ -26,7 +40,7 @@ export const createTaskSchema = z.object({
             },
             { message: "Urgencia deve ser um número inteiro de 1 a 5" },
         ),
-    category: z.enum(["execução", "financeiro", "treinamento", "técnica"], {
+    category: z.enum(TASK_CATEGORIES, {
         message:
             "Categoria deve ser: execução, financeiro, treinamento, técnica",
     }),

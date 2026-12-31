@@ -9,7 +9,7 @@ import connection from "../connection.js";
 interface TaskRow {
     id: number;
     name: string;
-    required_role: string;
+    required_roles: string;
     urgency: TaskUrgency;
     expected_duration: string;
     category: TaskCategory;
@@ -19,12 +19,24 @@ interface TaskRow {
 
 export class KnexTaskRepository implements TaskRepository {
     private readonly tableName = "tasks";
+
+    private parseRequiredRoles(value: string): string[] {
+        const roles: unknown = JSON.parse(value);
+        if (
+            !Array.isArray(roles) ||
+            !roles.every((role) => typeof role === "string")
+        ) {
+            throw new Error("Stored task required roles are invalid");
+        }
+        return roles;
+    }
+
     private toDomain(row: TaskRow): Task {
         return new Task(
             row.id,
             row.name,
             row.expected_duration,
-            row.required_role,
+            this.parseRequiredRoles(row.required_roles),
             row.category,
             row.urgency,
             row.is_finished ? true : false,
@@ -43,7 +55,7 @@ export class KnexTaskRepository implements TaskRepository {
             .insert({
                 name: data.name,
                 category: data.category,
-                required_role: data.requiredRole,
+                required_roles: JSON.stringify(data.requiredRole),
                 urgency: data.urgency,
                 expected_duration: data.expectedDuration,
                 pharmacy_id: pharmacyId,
@@ -77,7 +89,7 @@ export class KnexTaskRepository implements TaskRepository {
         if (data.category !== undefined) columns.category = data.category;
         if (data.urgency !== undefined) columns.urgency = data.urgency;
         if (data.requiredRole !== undefined)
-            columns.required_role = data.requiredRole;
+            columns.required_roles = JSON.stringify(data.requiredRole);
         if (data.expectedDuration !== undefined)
             columns.expected_duration = data.expectedDuration;
         if (data.isFinished !== undefined)

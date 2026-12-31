@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
 import { api } from "../../shared/api";
-import { createTaskSchema } from "./taskSchema";
+import { createTaskSchema, TASK_CATEGORIES } from "./taskSchema";
 import { Modal } from "../../shared/Modal";
 
 interface Task {
     id: number;
     name: string;
-    requiredRole: string;
+    requiredRole: string[];
     expectedDuration: string;
     category: string;
     urgency: string;
     isFinished: boolean;
+}
+
+interface Employee {
+    id: string;
+    role: string;
 }
 
 const URGENCY_BG: Record<string, string> = {
@@ -32,10 +37,12 @@ type FieldError = Partial<
 export function TasksPage() {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loadState, setLoadState] = useState<LoadState>("loading");
+    const [availableRoles, setAvailableRoles] = useState<string[]>([]);
+    const [rolesLoadState, setRolesLoadState] = useState<LoadState>("loading");
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const [name, setName] = useState("");
-    const [requiredRole, setRequiredRole] = useState("");
+    const [requiredRole, setRequiredRole] = useState<string[]>([]);
     const [expectedDuration, setExpectedDuration] = useState("");
     const [category, setCategory] = useState("");
     const [urgency, setUrgency] = useState("");
@@ -66,6 +73,21 @@ export function TasksPage() {
             .catch(() => {
                 if (isCurrent) setLoadState("error");
             });
+
+        api<Employee[]>("/api/employees")
+            .then((employees) => {
+                if (!isCurrent) return;
+                setAvailableRoles(
+                    [
+                        ...new Set(employees.map((employee) => employee.role)),
+                    ].sort((first, second) => first.localeCompare(second)),
+                );
+                setRolesLoadState("ready");
+            })
+            .catch(() => {
+                if (isCurrent) setRolesLoadState("error");
+            });
+
         return () => {
             isCurrent = false;
         };
@@ -99,7 +121,7 @@ export function TasksPage() {
                 body: JSON.stringify(result.data),
             });
             setName("");
-            setRequiredRole("");
+            setRequiredRole([]);
             setCategory("");
             setExpectedDuration("");
             setUrgency("");
@@ -143,7 +165,7 @@ export function TasksPage() {
                                 {task.name}
                             </p>
                             <p className="rounded-card p-2 shadow mt-1 text-sm text-muted">
-                                {task.requiredRole} · {task.category}
+                                {task.requiredRole.join(", ")} · {task.category}
                             </p>
                         </li>
                     ))}
@@ -157,11 +179,12 @@ export function TasksPage() {
                 >
                     <form
                         onSubmit={handleSubmit}
-                        className="flex flex-col gap-4"
+                        className="flex max-h-[calc(100vh-10rem)] flex-col gap-4 overflow-y-auto overscroll-contain pr-1"
                     >
                         <label className="flex flex-col gap-1 text-sm">
                             Nome
                             <input
+                                autoFocus
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 className="min-h-11 rounded-lg border border-border px-3"
@@ -173,29 +196,84 @@ export function TasksPage() {
                             )}
                         </label>
 
-                        <label className="flex flex-col gap-1 text-sm">
-                            Cargo necessário
-                            <input
-                                value={requiredRole}
-                                onChange={(e) =>
-                                    setRequiredRole(e.target.value)
-                                }
-                                className="min-h-11 rounded-lg border border-border px-3"
-                            />
+                        <fieldset className="flex flex-col gap-2 text-sm">
+                            <legend className="mb-1">
+                                Cargo necessário para realizar
+                            </legend>
+                            {rolesLoadState === "loading" && (
+                                <span className="text-muted">
+                                    Carregando cargos...
+                                </span>
+                            )}
+                            {rolesLoadState === "error" && (
+                                <span className="text-danger">
+                                    Não foi possível carregar os cargos dos
+                                    funcionários.
+                                </span>
+                            )}
+                            {rolesLoadState === "ready" &&
+                                availableRoles.length === 0 && (
+                                    <span className="text-muted">
+                                        Cadastre um funcionário para selecionar
+                                        um cargo.
+                                    </span>
+                                )}
+                            {availableRoles.map((role) => (
+                                <label
+                                    key={role}
+                                    className="flex min-h-11 items-center gap-3 rounded-lg border border-border px-3"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={requiredRole.includes(role)}
+                                        onChange={(event) => {
+                                            const isSelected =
+                                                event.currentTarget.checked;
+                                            setRequiredRole((current) =>
+                                                isSelected
+                                                    ? [...current, role]
+                                                    : current.filter(
+                                                          (selectedRole) =>
+                                                              selectedRole !==
+                                                              role,
+                                                      ),
+                                            );
+                                        }}
+                                        className="h-4 w-4 accent-primary"
+                                    />
+                                    {role}
+                                </label>
+                            ))}
                             {fieldErrors.requiredRole && (
-                                <span className="text-sm text-danger">
+                                <span
+                                    className="text-sm text-danger"
+                                    role="alert"
+                                >
                                     {fieldErrors.requiredRole}
                                 </span>
                             )}
-                        </label>
+                        </fieldset>
 
                         <label className="flex flex-col gap-1 text-sm">
                             Categoria
-                            <input
+                            <select
                                 value={category}
                                 onChange={(e) => setCategory(e.target.value)}
                                 className="min-h-11 rounded-lg border border-border px-3"
-                            />
+                            >
+                                <option value="" disabled>
+                                    Selecione uma categoria
+                                </option>
+                                {TASK_CATEGORIES.map((taskCategory) => (
+                                    <option
+                                        key={taskCategory}
+                                        value={taskCategory}
+                                    >
+                                        {taskCategory.charAt(0).toUpperCase()}
+                                        {taskCategory.slice(1)}
+                                    </option>
+                                ))}
+                            </select>
                             {fieldErrors.category && (
                                 <span className="text-sm text-danger">
                                     {fieldErrors.category}
@@ -204,7 +282,7 @@ export function TasksPage() {
                         </label>
 
                         <label className="flex flex-col gap-1 text-sm">
-                            Tempo esperado
+                            Tempo esperado para finalizar (em horas)
                             <input
                                 value={expectedDuration}
                                 onChange={(e) =>
@@ -220,7 +298,7 @@ export function TasksPage() {
                         </label>
 
                         <label className="flex flex-col gap-1 text-sm">
-                            Urgencia
+                            Urgencia (1 a 5)
                             <input
                                 value={urgency}
                                 onChange={(e) => setUrgency(e.target.value)}

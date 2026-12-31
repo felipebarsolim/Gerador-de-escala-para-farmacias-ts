@@ -108,7 +108,7 @@ test("wires task routes through the service and SQLite repository", async () => 
     const taskData = {
         name: "Integration task",
         urgency: "4",
-        requiredRole: "attendant",
+        requiredRole: ["attendant", "pharmacist"],
         category: "execução",
         expectedDuration: "2",
     };
@@ -155,7 +155,7 @@ test("updates a task via PATCH and reads id back by id", async () => {
     const taskData = {
         name: "Patch task",
         urgency: "2",
-        requiredRole: "attendant",
+        requiredRole: ["attendant"],
         category: "execução",
         expectedDuration: "1",
     };
@@ -175,11 +175,13 @@ test("updates a task via PATCH and reads id back by id", async () => {
 
     const patched = await patchJson(`/api/tasks/${createdTask.id}`, {
         isFinished: true,
+        requiredRole: ["cashier", "attendant"],
     });
 
     assert.equal(patched.status, 200);
     assert.equal(patched.body.isFinished, true);
     assert.equal(patched.body.name, taskData.name);
+    assert.deepEqual(patched.body.requiredRole, ["cashier", "attendant"]);
 
     //persist confirm
     const getResponse = await fetch(`${baseUrl}/api/tasks/${createdTask.id}`, {
@@ -188,6 +190,7 @@ test("updates a task via PATCH and reads id back by id", async () => {
     assert.equal(getResponse.status, 200);
     const fetchedEmployees = await getResponse.json();
     assert.equal(fetchedEmployees.isFinished, true);
+    assert.deepEqual(fetchedEmployees.requiredRole, ["cashier", "attendant"]);
 
     const notfound = await patchJson(`/api/tasks/999999`, {
         isFinished: true,

@@ -6,7 +6,7 @@ const taskArguments = [
     1,
     "Conferir estoque",
     "60",
-    "pharmacist",
+    ["pharmacist", "attendant"] as string[],
     "técnica",
     3,
 ] as const;
@@ -20,7 +20,7 @@ describe("Task", () => {
         assert.equal(task.category, "técnica");
         assert.equal(task.urgency, 3);
         assert.equal(task.expectedDuration, "60");
-        assert.equal(task.requiredRole, "pharmacist");
+        assert.deepEqual(task.requiredRole, ["pharmacist", "attendant"]);
         assert.equal(task.isFinished, true);
         assert.equal(task.onGoing, true);
     });

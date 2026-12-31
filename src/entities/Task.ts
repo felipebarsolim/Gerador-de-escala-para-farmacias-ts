@@ -8,7 +8,7 @@ export interface ITask {
     id: number;
     name: string;
     expectedDuration: string;
-    requiredRole: string;
+    requiredRole: string[];
     isFinished: boolean;
     onGoing: boolean;
 }
@@ -18,7 +18,7 @@ export class Task implements ITask {
         public id: number,
         public name: string,
         public expectedDuration: string,
-        public requiredRole: string,
+        public requiredRole: string[],
         public category: TaskCategory,
         public urgency: TaskUrgency,
         public isFinished = false,

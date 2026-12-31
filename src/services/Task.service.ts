@@ -40,7 +40,6 @@ export class TaskService {
             "name",
             "category",
             "urgency",
-            "requiredRole",
             "expectedDuration",
         ] as const) {
             if (task[field] !== undefined && typeof task[field] !== "string") {
@@ -93,6 +92,26 @@ export class TaskService {
             ) {
                 throw new ApiError(
                     `${field} must be one of: execução, financeiro, treinamento, técnica`,
+                    "ValidationError",
+                    400,
+                );
+            }
+        }
+
+        if (
+            !Array.isArray(task.requiredRole) ||
+            task.requiredRole.length === 0
+        ) {
+            throw new ApiError(
+                "requiredRole must be a non-empty array",
+                "ValidationError",
+                400,
+            );
+        }
+        for (const role of task.requiredRole) {
+            if (typeof role !== "string" || role.trim() === "") {
+                throw new ApiError(
+                    "requiredRole items must be non-empty strings",
                     "ValidationError",
                     400,
                 );
@@ -161,7 +180,6 @@ export class TaskService {
             "name",
             "category",
             "urgency",
-            "requiredRole",
             "expectedDuration",
         ] as const) {
             if (data[field] !== undefined && typeof data[field] !== "string") {
@@ -179,10 +197,24 @@ export class TaskService {
 
         if (
             data.requiredRole !== undefined &&
-            data.requiredRole.trim() === ""
+            (!Array.isArray(data.requiredRole) ||
+                data.requiredRole.length === 0)
         ) {
             throw new ApiError(
-                "Task Required Role is a required field",
+                "requiredRole must be a non-empty array",
+                "ValidationError",
+                400,
+            );
+        }
+
+        if (
+            data.requiredRole !== undefined &&
+            data.requiredRole.some(
+                (role) => typeof role !== "string" || role.trim() === "",
+            )
+        ) {
+            throw new ApiError(
+                "requiredRole items must be non-empty strings",
                 "ValidationError",
                 400,
             );

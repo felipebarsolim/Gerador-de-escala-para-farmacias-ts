@@ -7,7 +7,14 @@ import type { TaskService } from "../../services/Task.service.js";
 import { ApiError } from "../../utils/APIerror.js";
 import { createHttpMocks } from "../helpers/httpMocks.js";
 
-const task = new Task(1, "Conferir estoque", "60", "pharmacist", "técnica", 3);
+const task = new Task(
+    1,
+    "Conferir estoque",
+    "60",
+    ["pharmacist", "attendant"],
+    "técnica",
+    3,
+);
 const taskBody: CreateTaskDTO = {
     name: task.name,
     urgency: String(task.urgency),
