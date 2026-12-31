@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import type { FieldError } from "./hooks/useServiceSchedule";
 
 export interface ScheduledTask {
     id: number;
@@ -33,6 +34,7 @@ export interface ServiceScheduleFormController {
     finalDay: number;
     saving: boolean;
     formError: string | null;
+    fieldError: FieldError;
     onStartDayChange(day: number): void;
     onFinalDayChange(day: number): void;
     onSubmit(event: FormEvent<HTMLFormElement>): void | Promise<void>;
