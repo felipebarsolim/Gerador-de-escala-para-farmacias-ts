@@ -1,231 +1,151 @@
-import { useEffect, useState } from "react";
-import { api } from "../../shared/api";
-import { Modal } from "../../shared/Modal";
-import { createCustomerTrafficSchema } from "./customerTrafficSchema";
+import { useState } from "react";
+import { CustomerTrafficForm } from "./components/CustomerTrafficForm";
+import { useCustomerTraffic } from "./hooks/useCustomerTraffic";
+import type { CustomerTraffic as CustomerTrafficRecord } from "./types";
 
-interface CustomerTraffic {
-    id: number;
-    dayOfWeek: number;
+interface HourlyAverage {
     hour: number;
-    customerVolume: number;
+    average: number;
 }
 
-const DAY_LABEL = [
-    "Domingo",
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
-    "Sábado",
-] as const;
+const OPERATING_HOURS = Array.from({ length: 17 }, (_, index) => index + 7);
 
-type LoadState = "loading" | "ready" | "error";
-type FieldError = Partial<
-    Record<"dayOfWeek" | "hour" | "customerVolume", string>
->;
+function getHourlyAverages(traffic: CustomerTrafficRecord[]): HourlyAverage[] {
+    const totalsByHour = new Map<number, { sum: number; count: number }>();
+
+    for (const entry of traffic) {
+        const total = totalsByHour.get(entry.hour) ?? { sum: 0, count: 0 };
+        total.sum += entry.customerVolume;
+        total.count += 1;
+        totalsByHour.set(entry.hour, total);
+    }
+
+    return OPERATING_HOURS.map((hour) => {
+        const total = totalsByHour.get(hour);
+        return {
+            hour,
+            average: total ? total.sum / total.count : 0,
+        };
+    });
+}
+
+function getBarColor(average: number): string {
+    if (average > 30) return "bg-red-500";
+    if (average > 20) return "bg-yellow-400";
+    return "bg-blue-500";
+}
+
+function formatAverage(average: number): string {
+    return Number.isInteger(average) ? String(average) : average.toFixed(1);
+}
 
 export function CustomerTrafficPage() {
-    const [customerTraffic, setCustomerTraffic] = useState<CustomerTraffic[]>(
-        [],
-    );
-    const [loadState, setLoadState] = useState<LoadState>("loading");
     const [isModalOpen, setIsModalOpen] = useState(false);
-
-    const [dayOfWeek, setDayOfWeek] = useState("0");
-    const [hour, setHour] = useState("7");
-    const [customerVolume, setCustomerVolume] = useState("0");
-
-    const [fieldErrors, setFieldErrors] = useState<FieldError>({});
-    const [formError, setFormError] = useState<string | null>(null);
-    const [saving, setSaving] = useState(false);
-
-    async function loadCustomerTraffic() {
-        try {
-            const data = await api<CustomerTraffic[]>("/api/customer-traffic");
-            const orderedTraffic = [...data].sort(
-                (a, b) => a.dayOfWeek - b.dayOfWeek || a.hour - b.hour,
-            );
-            setCustomerTraffic(orderedTraffic);
-            setLoadState("ready");
-        } catch {
-            setLoadState("error");
-        }
-    }
-
-    useEffect(() => {
-        let isCurrent = true;
-
-        api<CustomerTraffic[]>("/api/customer-traffic")
-            .then((data) => {
-                if (!isCurrent) return;
-                const orderedTraffic = [...data].sort(
-                    (a, b) => a.dayOfWeek - b.dayOfWeek || a.hour - b.hour,
-                );
-                setCustomerTraffic(orderedTraffic);
-                setLoadState("ready");
-            })
-            .catch(() => {
-                if (isCurrent) setLoadState("error");
-            });
-
-        return () => {
-            isCurrent = false;
-        };
-    }, []);
-
-    async function handleSubmit(event: React.SubmitEvent) {
-        event.preventDefault();
-        setFormError(null);
-
-        const result = createCustomerTrafficSchema.safeParse({
-            dayOfWeek,
-            hour,
-            customerVolume,
-        });
-        if (!result.success) {
-            const errors: FieldError = {};
-            for (const issue of result.error.issues) {
-                const field = issue.path[0] as keyof FieldError;
-                errors[field] ??= issue.message;
-            }
-            setFieldErrors(errors);
-            return;
-        }
-
-        setFieldErrors({});
-        setSaving(true);
-        try {
-            await api("/api/customer-traffic", {
-                method: "POST",
-                body: JSON.stringify([result.data]),
-            });
-            setDayOfWeek("0");
-            setHour("7");
-            setCustomerVolume("0");
-            setIsModalOpen(false);
-            await loadCustomerTraffic();
-        } catch {
-            setFormError(
-                "Não foi possível cadastrar o tráfego de clientes. Verifique os dados",
-            );
-        } finally {
-            setSaving(false);
-        }
-    }
+    const controller = useCustomerTraffic(() => setIsModalOpen(false));
+    const { customerTraffic, loadState } = controller;
+    const hourlyAverages = getHourlyAverages(customerTraffic);
+    const maxAverage = Math.max(
+        1,
+        ...hourlyAverages.map(({ average }) => average),
+    );
 
     return (
         <section>
-            <h2 className="pr-14 text-base font-bold">Tráfego de clientes</h2>
+            <h2 className="mb-5 pr-14 text-base font-bold">
+                Tráfego de clientes
+            </h2>
             <button
-                aria-label="Criar tráfego de clientes"
+                aria-label="Adicionar tráfego de clientes"
                 onClick={() => setIsModalOpen(true)}
-                className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
+                className="absolute right-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-2xl text-white shadow"
             >
                 <span className="-translate-y-px">+</span>
             </button>
-
-            {loadState === "loading" && <p>Carregando...</p>}
-            {loadState === "error" && (
-                <p>Erro ao carregar tráfego de clientes</p>
-            )}
-            {loadState === "ready" && customerTraffic.length === 0 && (
-                <p>Nenhum dado criado ainda</p>
-            )}
-            {loadState === "ready" && customerTraffic.length > 0 && (
-                <ul>
-                    {customerTraffic.map((ct) => (
-                        <li key={ct.id}>
-                            {DAY_LABEL[ct.dayOfWeek]} - {ct.hour}h -{" "}
-                            {ct.customerVolume}
-                        </li>
-                    ))}
-                </ul>
-            )}
-
             {isModalOpen && (
-                <Modal
-                    title="Novo tráfego de clientes"
+                <CustomerTrafficForm
+                    controller={controller}
                     onClose={() => setIsModalOpen(false)}
-                >
-                    <form
-                        onSubmit={handleSubmit}
-                        className="flex flex-col gap-4"
-                    >
-                        <label className="flex flex-col gap-1 text-sm">
-                            Dia da semana
-                            <select
-                                value={dayOfWeek}
-                                onChange={(event) =>
-                                    setDayOfWeek(event.target.value)
-                                }
-                                className="min-h-1 rounded-lg border-border px-3"
-                            >
-                                {DAY_LABEL.map((label, index) => (
-                                    <option value={index} key={index}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </select>
-                            {fieldErrors.dayOfWeek && (
-                                <span className="text-sm text-danger">
-                                    {fieldErrors.dayOfWeek}
-                                </span>
-                            )}
-                        </label>
-
-                        <label className="flex flex-col gap-1 text-sm">
-                            Hora
-                            <input
-                                type="number"
-                                min="7"
-                                max="23"
-                                step="1"
-                                value={hour}
-                                onChange={(event) =>
-                                    setHour(event.target.value)
-                                }
-                                className="min-h-1 rounded-lg border-border px-3"
-                            />
-                            {fieldErrors.hour && (
-                                <span className="text-sm text-danger">
-                                    {fieldErrors.hour}
-                                </span>
-                            )}
-                        </label>
-
-                        <label className="flex flex-col gap-1 text-sm">
-                            Volume de clientes
-                            <input
-                                type="number"
-                                min="0"
-                                step="1"
-                                value={customerVolume}
-                                onChange={(event) =>
-                                    setCustomerVolume(event.target.value)
-                                }
-                                className="min-h-1 rounded-lg border-border px-3"
-                            />
-                            {fieldErrors.customerVolume && (
-                                <span className="text-sm text-danger">
-                                    {fieldErrors.customerVolume}
-                                </span>
-                            )}
-                        </label>
-
-                        {formError && (
-                            <p className="text-sm text-danger">{formError}</p>
-                        )}
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
-                        >
-                            {saving ? "Salvando..." : "Criar"}
-                        </button>
-                    </form>
-                </Modal>
+                />
             )}
+
+            <article className="rounded-card border border-border bg-surface p-4 shadow-sm">
+                <h3 className="text-sm font-bold text-text">
+                    Média de atendimentos por horário
+                </h3>
+
+                {loadState === "loading" && (
+                    <p className="mt-4 text-sm text-muted">Carregando...</p>
+                )}
+                {loadState === "error" && (
+                    <p className="mt-4 text-sm text-danger">
+                        Erro ao carregar tráfego de clientes
+                    </p>
+                )}
+                {loadState === "ready" && customerTraffic.length === 0 && (
+                    <p className="mt-4 text-sm text-muted">
+                        Nenhum dado de tráfego cadastrado ainda.
+                    </p>
+                )}
+
+                {loadState === "ready" && customerTraffic.length > 0 && (
+                    <>
+                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
+                            <span className="inline-flex items-center gap-1">
+                                <span className="h-3 w-3 rounded-sm bg-red-500" />
+                                Pico (&gt;30)
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                                <span className="h-3 w-3 rounded-sm bg-yellow-400" />
+                                Intermediário (&gt;20)
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                                <span className="h-3 w-3 rounded-sm bg-blue-500" />
+                                Vale (até 20)
+                            </span>
+                        </div>
+
+                        <div
+                            className="mt-5 grid h-48 gap-1"
+                            style={{
+                                gridTemplateColumns:
+                                    "repeat(17, minmax(0, 1fr))",
+                            }}
+                            role="img"
+                            aria-label="Média de atendimentos por horário, das 7 às 23 horas"
+                        >
+                            {hourlyAverages.map(({ hour, average }) => {
+                                const height =
+                                    average === 0
+                                        ? 0
+                                        : Math.max(
+                                              (average / maxAverage) * 100,
+                                              4,
+                                          );
+
+                                return (
+                                    <div
+                                        key={hour}
+                                        className="flex min-w-0 flex-col items-center justify-end"
+                                    >
+                                        <span className="h-4 max-w-full overflow-hidden text-[9px] leading-4 text-muted">
+                                            {formatAverage(average)}
+                                        </span>
+                                        <div className="flex h-32 w-full items-end justify-center">
+                                            <div
+                                                className={`w-full max-w-5 rounded-t ${getBarColor(average)}`}
+                                                style={{ height: `${height}%` }}
+                                            />
+                                        </div>
+                                        <span className="mt-1 text-[9px] font-medium text-muted">
+                                            {hour}h
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </>
+                )}
+            </article>
         </section>
     );
 }
