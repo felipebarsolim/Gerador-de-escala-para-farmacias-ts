@@ -14,13 +14,17 @@ export interface DayOfWeek {
 
 export interface WeeklySchedule {
     id: number;
+    year: number;
     month: number;
     startDay: number;
     daysOfWeek: DayOfWeek[];
     endDay: number;
+    endMonth: number;
+    endYear: number;
 }
 
 export interface CreateWeeklyScheduleDTO {
+    year: number;
     month: number;
     startDay: number;
     daysOfWeek: DayOfWeek[];
@@ -47,12 +51,14 @@ export interface DayOfWeekField {
 export type LoadState = "loading" | "ready" | "error";
 
 export interface WeeklyScheduleFormController {
+    year: number;
     month: number;
     startDay: number;
     employees: Employee[];
     fieldsDaysOfWeek: DayOfWeekField[];
     formError: string | null;
     saving: boolean;
+    onYearChange(year: number): void;
     onMonthChange(month: number): void;
     onStartDayChange(startDay: number): void;
     onDayOfWeekChange(dayId: number, dayOfWeek: number): void;

@@ -152,6 +152,7 @@ test("isolates every entity route by pharmacy", async () => {
             "POST",
             [
                 {
+                    year: 2026,
                     month: 12,
                     startDay: 1,
                     daysOfWeek: [

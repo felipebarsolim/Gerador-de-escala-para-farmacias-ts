@@ -125,7 +125,7 @@ export function TasksPage() {
                 <span className="-translate-y-px">+</span>
             </button>
             {loadState === "loading" && <p>Carregando..</p>}
-            {loadState === "error" && <p>Erro ao carregar funcionários</p>}
+            {loadState === "error" && <p>Erro ao carregar tarefas</p>}
             {loadState === "ready" && tasks.length === 0 && (
                 <p>Nenhuma tarefa cadastrada ainda</p>
             )}

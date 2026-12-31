@@ -8,9 +8,14 @@ import { WeeklyScheduleRepository } from "../../../repositories/WeeklySchedule.r
 import connection from "../connection.js";
 import { ApiError } from "../../../utils/APIerror.js";
 import type { Knex } from "knex";
+import {
+    getWeeklyScheduleDateRange,
+    weeklyScheduleDateRangesOverlap,
+} from "../../../utils/weeklyScheduleDateRange.js";
 
 interface WeeklyScheduleRow {
     id: number;
+    year: number;
     month: number;
     start_day: number;
     days_of_week: string | IDayOfWeek[];
@@ -60,6 +65,7 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
     private toDomain(row: WeeklyScheduleRow): WeeklySchedule {
         return new WeeklySchedule(
             row.id,
+            row.year,
             row.month,
             row.start_day,
             parseDaysOfWeek(row.days_of_week),
@@ -163,18 +169,27 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
         pharmacyId: number,
         data: CreateWeeklyScheduleData[],
     ): Promise<WeeklySchedule[]> {
-        const submittedWeeks = new Map<
-            number,
-            Array<{ startDay: number; endDay: number }>
-        >();
-        for (const item of data) {
-            const weeksInMonth = submittedWeeks.get(item.month) ?? [];
-            const endDay = item.startDay + 6;
+        for (let index = 0; index < data.length; index += 1) {
+            const item = data[index];
+            if (!item) continue;
+            const itemRange = getWeeklyScheduleDateRange(
+                item.year,
+                item.month,
+                item.startDay,
+            );
             if (
-                weeksInMonth.some(
-                    (week) =>
-                        item.startDay <= week.endDay && endDay >= week.startDay,
-                )
+                data
+                    .slice(0, index)
+                    .some((week) =>
+                        weeklyScheduleDateRangesOverlap(
+                            itemRange,
+                            getWeeklyScheduleDateRange(
+                                week.year,
+                                week.month,
+                                week.startDay,
+                            ),
+                        ),
+                    )
             ) {
                 throw new ApiError(
                     "Submitted schedules cannot have overlapping 7-day ranges",
@@ -182,24 +197,33 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
                     400,
                 );
             }
-            weeksInMonth.push({ startDay: item.startDay, endDay });
-            submittedWeeks.set(item.month, weeksInMonth);
         }
 
         return connection.transaction(async (transaction) => {
             const existingByWeek = new Map<string, WeeklyScheduleRow[]>();
+            const existingRows = await transaction<WeeklyScheduleRow>(
+                this.tableName,
+            )
+                .where({ pharmacy_id: pharmacyId })
+                .orderBy("id", "asc")
+                .select("*");
+
             for (const item of data) {
-                const key = `${item.month}:${item.startDay}`;
-                const monthRows = await transaction<WeeklyScheduleRow>(
-                    this.tableName,
-                )
-                    .where({ month: item.month, pharmacy_id: pharmacyId })
-                    .orderBy("id", "asc")
-                    .select("*");
-                const overlappingRows = monthRows.filter(
-                    (row) =>
-                        item.startDay <= row.start_day + 6 &&
-                        item.startDay + 6 >= row.start_day,
+                const key = `${item.year}:${item.month}:${item.startDay}`;
+                const itemRange = getWeeklyScheduleDateRange(
+                    item.year,
+                    item.month,
+                    item.startDay,
+                );
+                const overlappingRows = existingRows.filter((row) =>
+                    weeklyScheduleDateRangesOverlap(
+                        itemRange,
+                        getWeeklyScheduleDateRange(
+                            row.year,
+                            row.month,
+                            row.start_day,
+                        ),
+                    ),
                 );
                 existingByWeek.set(key, overlappingRows);
             }
@@ -237,10 +261,11 @@ export class KnexWeeklyScheduleRepository implements WeeklyScheduleRepository {
 
             const rows: WeeklyScheduleRow[] = [];
             for (const item of data) {
-                const key = `${item.month}:${item.startDay}`;
+                const key = `${item.year}:${item.month}:${item.startDay}`;
                 const existingRows = existingByWeek.get(key) ?? [];
                 const existing = existingRows[0];
                 const values = {
+                    year: item.year,
                     month: item.month,
                     start_day: item.startDay,
                     days_of_week: JSON.stringify(item.daysOfWeek),

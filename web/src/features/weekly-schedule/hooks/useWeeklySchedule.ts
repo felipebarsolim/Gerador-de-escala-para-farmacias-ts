@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../../shared/api";
+import { createWeeklyScheduleSchema } from "../createWeeklyScheduleSchema";
 import { createWeeklyScheduleDTO } from "../utils/createWeeklyScheduleDTO";
 import type {
     CreateWeeklyScheduleDTO,
@@ -15,7 +16,7 @@ function fetchWeeklyScheduleData() {
     ]);
 }
 
-export function useWeeklySchedule() {
+export function useWeeklySchedule(onSuccess?: () => void) {
     const INICIAL_POSITION = {
         id: 1,
         dayOfWeek: 0,
@@ -29,6 +30,7 @@ export function useWeeklySchedule() {
         "loading",
     );
 
+    const [year, setYear] = useState(() => new Date().getFullYear());
     const [month, setMonth] = useState(0);
     const [startDay, setStartDay] = useState(0);
     const [fieldsDaysOfWeek, setFieldsDayOfWeek] = useState<DayOfWeekField[]>([
@@ -182,25 +184,17 @@ export function useWeeklySchedule() {
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setFormError(null);
-        if (
-            !Number.isInteger(startDay) ||
-            startDay < 1 ||
-            startDay > 31 ||
-            fieldsDaysOfWeek.length === 0 ||
-            fieldsDaysOfWeek.some(
-                (day) =>
-                    day.employees.length === 0 ||
-                    day.employees.some(
-                        (employee) =>
-                            employee.employeeName.trim() === "" ||
-                            !Number.isInteger(employee.entry) ||
-                            employee.entry < 7 ||
-                            employee.entry + 10 > 24,
-                    ),
-            )
-        ) {
+
+        const result = createWeeklyScheduleSchema.safeParse({
+            year,
+            month,
+            startDay,
+            fieldsDaysOfWeek,
+        });
+        if (!result.success) {
             setFormError(
-                "Informe o dia inicial, os nomes dos funcionários e horários de entrada válidos (7h a 14h)",
+                result.error.issues[0]?.message ??
+                    "Verifique os dados da escala semanal",
             );
             return;
         }
@@ -208,13 +202,12 @@ export function useWeeklySchedule() {
         let payload: CreateWeeklyScheduleDTO[];
         try {
             payload = createWeeklyScheduleDTO(
-                month,
-                startDay,
-                fieldsDaysOfWeek,
+                result.data.year,
+                result.data.month,
+                result.data.startDay,
+                result.data.fieldsDaysOfWeek,
                 employees,
             );
-            setFieldsDayOfWeek([INICIAL_POSITION]);
-            setNextFieldId(3);
         } catch (error) {
             setFormError(
                 error instanceof Error
@@ -230,8 +223,12 @@ export function useWeeklySchedule() {
                 method: "POST",
                 body: JSON.stringify(payload),
             });
+            setYear(new Date().getFullYear());
             setMonth(0);
             setStartDay(0);
+            setFieldsDayOfWeek([INICIAL_POSITION]);
+            setNextFieldId(3);
+            onSuccess?.();
             await loadWeeklySchedule();
         } catch {
             setFormError(
@@ -246,11 +243,13 @@ export function useWeeklySchedule() {
         weeklySchedules,
         employees,
         loadState,
+        year,
         month,
         startDay,
         fieldsDaysOfWeek,
         formError,
         saving,
+        onYearChange: setYear,
         onMonthChange: setMonth,
         onStartDayChange: setStartDay,
         onDayOfWeekChange,
