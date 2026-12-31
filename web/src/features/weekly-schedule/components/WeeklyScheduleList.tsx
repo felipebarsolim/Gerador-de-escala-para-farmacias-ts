@@ -89,7 +89,7 @@ export function WeeklyScheduleList({
                 <p>Nenhuma escala criada ainda.</p>
             )}
             {loadState === "ready" &&
-                orderedSchedules.map((schedule, index) => {
+                orderedSchedules.map((schedule) => {
                     const days = getDaysByWeek(schedule.daysOfWeek);
 
                     return (
@@ -98,9 +98,11 @@ export function WeeklyScheduleList({
                             className="mb-4 rounded-card border border-border bg-surface p-4 shadow-sm"
                         >
                             <h3 className="mb-3 text-base font-bold text-text">
-                                Semana {index + 1} —{" "}
-                                {MONTH_LABEL[schedule.month - 1]}{" "}
-                                {schedule.startDay}–{schedule.endDay}
+                                {schedule.startDay}/{schedule.month}/
+                                {schedule.year} –{" "}
+                                {String(schedule.endDay).padStart(2, "0")}/
+                                {String(schedule.endMonth).padStart(2, "0")}/
+                                {schedule.endYear}
                             </h3>
                             <div className="flex flex-col gap-3">
                                 {days.map(([dayOfWeek, timeSlots]) => {

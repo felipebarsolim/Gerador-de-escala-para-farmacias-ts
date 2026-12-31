@@ -64,6 +64,7 @@ function createTimeSlots(
 }
 
 export function createWeeklyScheduleDTO(
+    year: number,
     month: number,
     startDay: number,
     fieldsDaysOfWeek: DayOfWeekField[],
@@ -71,6 +72,7 @@ export function createWeeklyScheduleDTO(
 ): CreateWeeklyScheduleDTO[] {
     return [
         {
+            year,
             month: month + 1,
             startDay,
             daysOfWeek: fieldsDaysOfWeek.map((day) => ({

@@ -12,12 +12,14 @@ export function WeeklyScheduleForm({
     onClose,
 }: WeeklyScheduleFormProps) {
     const {
+        year,
         month,
         startDay,
         employees,
         fieldsDaysOfWeek,
         formError,
         saving,
+        onYearChange,
         onMonthChange,
         onStartDayChange,
         onDayOfWeekChange,
@@ -52,6 +54,19 @@ export function WeeklyScheduleForm({
                                 </option>
                             ))}
                         </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                        Ano
+                        <input
+                            type="number"
+                            min={1900}
+                            max={9999}
+                            value={year}
+                            onChange={(event) =>
+                                onYearChange(Number(event.target.value))
+                            }
+                            className="min-h-11 rounded-lg border border-border px-3"
+                        />
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
                         Dia inicial

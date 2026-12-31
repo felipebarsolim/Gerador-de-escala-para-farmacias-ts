@@ -22,6 +22,11 @@ const dayOfWeekFieldSchema = z.object({
 });
 
 export const createWeeklyScheduleSchema = z.object({
+    year: z
+        .number()
+        .int()
+        .min(1900, "Ano deve estar entre 1900 e 9999")
+        .max(9999, "Ano deve estar entre 1900 e 9999"),
     month: z.number().int().min(0).max(11),
     startDay: z
         .number()
@@ -31,7 +36,20 @@ export const createWeeklyScheduleSchema = z.object({
     fieldsDaysOfWeek: z
         .array(dayOfWeekFieldSchema)
         .min(1, "Adicione pelo menos um dia à escala"),
-});
+}).refine(
+    ({ year, month, startDay }) => {
+        const date = new Date(Date.UTC(year, month, startDay));
+        return (
+            date.getUTCFullYear() === year &&
+            date.getUTCMonth() === month &&
+            date.getUTCDate() === startDay
+        );
+    },
+    {
+        path: ["startDay"],
+        error: "Dia inicial não existe no mês e ano selecionados",
+    },
+);
 
 export type CreateWeeklyScheduleInput = z.infer<
     typeof createWeeklyScheduleSchema

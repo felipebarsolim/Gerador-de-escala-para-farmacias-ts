@@ -30,6 +30,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
         "loading",
     );
 
+    const [year, setYear] = useState(() => new Date().getFullYear());
     const [month, setMonth] = useState(0);
     const [startDay, setStartDay] = useState(0);
     const [fieldsDaysOfWeek, setFieldsDayOfWeek] = useState<DayOfWeekField[]>([
@@ -185,6 +186,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
         setFormError(null);
 
         const result = createWeeklyScheduleSchema.safeParse({
+            year,
             month,
             startDay,
             fieldsDaysOfWeek,
@@ -200,6 +202,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
         let payload: CreateWeeklyScheduleDTO[];
         try {
             payload = createWeeklyScheduleDTO(
+                result.data.year,
                 result.data.month,
                 result.data.startDay,
                 result.data.fieldsDaysOfWeek,
@@ -220,6 +223,7 @@ export function useWeeklySchedule(onSuccess?: () => void) {
                 method: "POST",
                 body: JSON.stringify(payload),
             });
+            setYear(new Date().getFullYear());
             setMonth(0);
             setStartDay(0);
             setFieldsDayOfWeek([INICIAL_POSITION]);
@@ -239,11 +243,13 @@ export function useWeeklySchedule(onSuccess?: () => void) {
         weeklySchedules,
         employees,
         loadState,
+        year,
         month,
         startDay,
         fieldsDaysOfWeek,
         formError,
         saving,
+        onYearChange: setYear,
         onMonthChange: setMonth,
         onStartDayChange: setStartDay,
         onDayOfWeekChange,
