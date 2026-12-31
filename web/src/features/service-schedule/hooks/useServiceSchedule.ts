@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../../shared/api";
 import type { Employee, LoadState, ServiceSchedule } from "../types";
-import { createServiceScheduleSchema } from "../utils/createServiceScheduleSchema";
+import { createServiceScheduleSchema } from "../createServiceScheduleSchema";
 
 function fetchServiceScheduleData() {
     return Promise.all([

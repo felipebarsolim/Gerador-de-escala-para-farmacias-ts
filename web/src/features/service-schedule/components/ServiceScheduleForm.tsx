@@ -74,17 +74,5 @@ export function ServiceScheduleForm({
                 </button>
             </form>
         </Modal>
-
-        // <form onSubmit={onSubmit}>
-        //     <label>
-        //         Primeiro dia
-        //         <select
-        //             value={startDay}
-        //             onChange={(event) =>
-        //                 onStartDayChange(Number(event.target.value))
-        //             }
-        //         >
-
-        // </form>
     );
 }
