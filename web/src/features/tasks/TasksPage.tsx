@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { api } from "../../shared/api";
+import { useEffect, useRef, useState } from "react";
+import { api, apiWithoutResponse } from "../../shared/api";
 import { createTaskSchema, TASK_CATEGORIES } from "./taskSchema";
 import { Modal } from "../../shared/Modal";
 
@@ -40,6 +40,11 @@ export function TasksPage() {
     const [availableRoles, setAvailableRoles] = useState<string[]>([]);
     const [rolesLoadState, setRolesLoadState] = useState<LoadState>("loading");
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingTask, setEditingTask] = useState<Task | null>(null);
+    const [openMenuTaskId, setOpenMenuTaskId] = useState<number | null>(null);
+    const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+    const [deletingTaskId, setDeletingTaskId] = useState<number | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const [name, setName] = useState("");
     const [requiredRole, setRequiredRole] = useState<string[]>([]);
@@ -50,6 +55,91 @@ export function TasksPage() {
     const [fieldErrors, setFieldErrors] = useState<FieldError>({});
     const [formError, setFormError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const pointerOrigin = useRef<{ x: number; y: number } | null>(null);
+
+    const roleOptions = [
+        ...new Set([
+            ...availableRoles,
+            ...(editingTask?.requiredRole ?? []),
+        ]),
+    ].sort((first, second) => first.localeCompare(second));
+
+    function cancelLongPress() {
+        if (longPressTimer.current) {
+            clearTimeout(longPressTimer.current);
+            longPressTimer.current = null;
+        }
+        pointerOrigin.current = null;
+    }
+
+    function startLongPress(
+        event: React.PointerEvent<HTMLLIElement>,
+        taskId: number,
+    ) {
+        if (
+            (event.pointerType === "mouse" && event.button !== 0) ||
+            (event.target instanceof Element &&
+                event.target.closest("button"))
+        ) {
+            return;
+        }
+
+        cancelLongPress();
+        pointerOrigin.current = { x: event.clientX, y: event.clientY };
+        longPressTimer.current = setTimeout(() => {
+            setOpenMenuTaskId(taskId);
+            longPressTimer.current = null;
+            pointerOrigin.current = null;
+        }, 500);
+    }
+
+    function handlePointerMove(event: React.PointerEvent<HTMLLIElement>) {
+        if (!pointerOrigin.current) return;
+        const distanceX = Math.abs(event.clientX - pointerOrigin.current.x);
+        const distanceY = Math.abs(event.clientY - pointerOrigin.current.y);
+        if (distanceX > 10 || distanceY > 10) cancelLongPress();
+    }
+
+    function openCreateModal() {
+        setEditingTask(null);
+        setActionError(null);
+        setName("");
+        setRequiredRole([]);
+        setExpectedDuration("");
+        setCategory("");
+        setUrgency("");
+        setFieldErrors({});
+        setFormError(null);
+        setIsModalOpen(true);
+    }
+
+    function openEditModal(task: Task) {
+        setOpenMenuTaskId(null);
+        setActionError(null);
+        setEditingTask(task);
+        setName(task.name);
+        setRequiredRole([...task.requiredRole]);
+        setExpectedDuration(task.expectedDuration);
+        setCategory(task.category);
+        setUrgency(task.urgency);
+        setFieldErrors({});
+        setFormError(null);
+        setIsModalOpen(true);
+    }
+
+    function closeTaskModal() {
+        setIsModalOpen(false);
+        setEditingTask(null);
+    }
+
+    useEffect(() => {
+        return () => {
+            if (longPressTimer.current) {
+                clearTimeout(longPressTimer.current);
+            }
+        };
+    }, []);
 
     async function loadTasks() {
         try {
@@ -96,14 +186,83 @@ export function TasksPage() {
     async function handleSubmit(event: React.SubmitEvent) {
         event.preventDefault();
         setFormError(null);
+        setFieldErrors({});
 
-        const result = createTaskSchema.safeParse({
+        const values = {
             name,
             requiredRole,
             expectedDuration,
             urgency,
             category,
-        });
+        };
+
+        if (editingTask) {
+            const changes: Record<string, unknown> = {};
+            if (name.trim() !== editingTask.name) changes.name = name;
+            if (
+                expectedDuration.trim() !== editingTask.expectedDuration
+            ) {
+                changes.expectedDuration = expectedDuration;
+            }
+            if (category !== editingTask.category) changes.category = category;
+            if (urgency.trim() !== editingTask.urgency) changes.urgency = urgency;
+
+            const currentRoles = new Set(
+                requiredRole.map((role) => role.trim()),
+            );
+            const originalRoles = new Set(
+                editingTask.requiredRole.map((role) => role.trim()),
+            );
+            if (
+                currentRoles.size !== originalRoles.size ||
+                [...currentRoles].some((role) => !originalRoles.has(role))
+            ) {
+                changes.requiredRole = requiredRole;
+            }
+
+            if (Object.keys(changes).length === 0) {
+                closeTaskModal();
+                return;
+            }
+
+            const result = createTaskSchema.partial().safeParse(changes);
+            if (!result.success) {
+                const errors: FieldError = {};
+                for (const issue of result.error.issues) {
+                    const field = issue.path[0] as keyof FieldError;
+                    errors[field] ??= issue.message;
+                }
+                setFieldErrors(errors);
+                return;
+            }
+
+            setSaving(true);
+            try {
+                const updatedTask = await api<Task>(
+                    `/api/tasks/${editingTask.id}`,
+                    {
+                        method: "PATCH",
+                        body: JSON.stringify(result.data),
+                    },
+                );
+                setTasks((currentTasks) =>
+                    currentTasks.map((task) =>
+                        task.id === updatedTask.id ? updatedTask : task,
+                    ),
+                );
+                setActionError(null);
+                closeTaskModal();
+            } catch {
+                setFormError(
+                    "Não foi possível alterar a tarefa. Verifique os dados",
+                );
+            } finally {
+                setSaving(false);
+            }
+            return;
+        }
+
+        const result = createTaskSchema.safeParse(values);
         if (!result.success) {
             const errors: FieldError = {};
             for (const issue of result.error.issues) {
@@ -129,10 +288,30 @@ export function TasksPage() {
             await loadTasks();
         } catch {
             setFormError(
-                "Não foi possível cadastrar funcionário. Verifique os dados",
+                "Não foi possível cadastrar tarefa. Verifique os dados",
             );
         } finally {
             setSaving(false);
+        }
+    }
+
+    async function deleteTask() {
+        if (!taskToDelete) return;
+
+        setDeletingTaskId(taskToDelete.id);
+        setActionError(null);
+        try {
+            await apiWithoutResponse(`/api/tasks/${taskToDelete.id}`, {
+                method: "DELETE",
+            });
+            setTasks((currentTasks) =>
+                currentTasks.filter((task) => task.id !== taskToDelete.id),
+            );
+            setTaskToDelete(null);
+        } catch {
+            setActionError("Não foi possível excluir a tarefa. Tente novamente.");
+        } finally {
+            setDeletingTaskId(null);
         }
     }
 
@@ -141,11 +320,16 @@ export function TasksPage() {
             <h2 className="pr-14 text-base font-bold mb-5 mt-5">Tarefas</h2>
             <button
                 aria-label="Criar Tarefa"
-                onClick={() => setIsModalOpen(true)}
+                onClick={openCreateModal}
                 className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
             >
                 <span className="-translate-y-px">+</span>
             </button>
+            {actionError && (
+                <p className="mb-3 text-sm text-danger" role="alert">
+                    {actionError}
+                </p>
+            )}
             {loadState === "loading" && <p>Carregando..</p>}
             {loadState === "error" && <p>Erro ao carregar tarefas</p>}
             {loadState === "ready" && tasks.length === 0 && (
@@ -156,17 +340,66 @@ export function TasksPage() {
                     {tasks.map((task) => (
                         <li
                             key={task.id}
-                            className={`rounded-card p-4 shadow-sm ${URGENCY_BG[task.urgency] ?? "bg-surface"}`}
+                            onPointerDown={(event) =>
+                                startLongPress(event, task.id)
+                            }
+                            onPointerMove={handlePointerMove}
+                            onPointerUp={cancelLongPress}
+                            onPointerCancel={cancelLongPress}
+                            onPointerLeave={cancelLongPress}
+                            onContextMenu={(event) => event.preventDefault()}
+                            className={`relative touch-pan-y select-none rounded-card p-4 shadow-sm ${URGENCY_BG[task.urgency] ?? "bg-surface"}`}
                         >
+                            <button
+                                type="button"
+                                aria-label={`Mais opções para ${task.name}`}
+                                aria-expanded={openMenuTaskId === task.id}
+                                onClick={() =>
+                                    setOpenMenuTaskId((currentTaskId) =>
+                                        currentTaskId === task.id
+                                            ? null
+                                            : task.id,
+                                    )
+                                }
+                                className="absolute right-2 top-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-lg font-bold text-text hover:bg-black/5"
+                            >
+                                ⋮
+                            </button>
                             <p className="text-xs font-semibold text-muted">
                                 {task.expectedDuration}h
                             </p>
-                            <p className="mt-1 text-base font-bold text-text">
+                            <p className="mt-1 pr-10 text-base font-bold text-text">
                                 {task.name}
                             </p>
                             <p className="rounded-card p-2 shadow mt-1 text-sm text-muted">
                                 {task.requiredRole.join(", ")} · {task.category}
                             </p>
+                            {openMenuTaskId === task.id && (
+                                <div
+                                    role="group"
+                                    aria-label={`Ações para ${task.name}`}
+                                    className="absolute right-2 top-12 z-10 flex min-w-36 flex-col overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg"
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => openEditModal(task)}
+                                        className="min-h-11 cursor-pointer px-4 text-left text-sm text-text hover:bg-black/5"
+                                    >
+                                        Alterar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setOpenMenuTaskId(null);
+                                            setActionError(null);
+                                            setTaskToDelete(task);
+                                        }}
+                                        className="min-h-11 cursor-pointer px-4 text-left text-sm text-danger hover:bg-black/5"
+                                    >
+                                        Deletar
+                                    </button>
+                                </div>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -174,8 +407,8 @@ export function TasksPage() {
 
             {isModalOpen && (
                 <Modal
-                    title="Nova Tarefa"
-                    onClose={() => setIsModalOpen(false)}
+                    title={editingTask ? "Alterar tarefa" : "Nova tarefa"}
+                    onClose={closeTaskModal}
                 >
                     <form
                         onSubmit={handleSubmit}
@@ -212,13 +445,13 @@ export function TasksPage() {
                                 </span>
                             )}
                             {rolesLoadState === "ready" &&
-                                availableRoles.length === 0 && (
+                                roleOptions.length === 0 && (
                                     <span className="text-muted">
                                         Cadastre um funcionário para selecionar
                                         um cargo.
                                     </span>
                                 )}
-                            {availableRoles.map((role) => (
+                            {roleOptions.map((role) => (
                                 <label
                                     key={role}
                                     className="flex min-h-11 items-center gap-3 rounded-lg border border-border px-3"
@@ -319,9 +552,56 @@ export function TasksPage() {
                             disabled={saving}
                             className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
                         >
-                            {saving ? "Salvando..." : "Criar"}
+                            {saving
+                                ? "Salvando..."
+                                : editingTask
+                                  ? "Salvar alterações"
+                                  : "Criar"}
                         </button>
                     </form>
+                </Modal>
+            )}
+
+            {taskToDelete && (
+                <Modal
+                    title="Excluir tarefa"
+                    onClose={() => {
+                        if (deletingTaskId !== taskToDelete.id) {
+                            setTaskToDelete(null);
+                        }
+                    }}
+                >
+                    <div className="flex flex-col gap-4">
+                        <p className="text-sm text-text">
+                            Tem certeza de que deseja excluir a tarefa "
+                            {taskToDelete.name}"?
+                        </p>
+                        {actionError && (
+                            <p className="text-sm text-danger" role="alert">
+                                {actionError}
+                            </p>
+                        )}
+                        <div className="flex justify-end gap-3">
+                            <button
+                                type="button"
+                                disabled={deletingTaskId === taskToDelete.id}
+                                onClick={() => setTaskToDelete(null)}
+                                className="min-h-11 cursor-pointer rounded-lg border border-border px-4 font-semibold text-text disabled:opacity-50"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                disabled={deletingTaskId === taskToDelete.id}
+                                onClick={deleteTask}
+                                className="min-h-11 cursor-pointer rounded-lg bg-danger px-4 font-semibold text-white disabled:opacity-50"
+                            >
+                                {deletingTaskId === taskToDelete.id
+                                    ? "Excluindo..."
+                                    : "Excluir"}
+                            </button>
+                        </div>
+                    </div>
                 </Modal>
             )}
         </section>
