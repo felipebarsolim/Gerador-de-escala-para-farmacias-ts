@@ -56,6 +56,9 @@ export class AuthController {
             }
 
             const user = await this.authService.login(email, password);
+            const pharmacyName = await this.authService.getPharmacyName(
+                user.pharmacyId,
+            );
             const session = await this.authService.issueSession(user);
             setAuthCookies(res, session.accessToken, session.refreshToken);
             res.status(200).json({
@@ -63,6 +66,7 @@ export class AuthController {
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
+                pharmacyName,
                 role: user.role,
                 permissions: permissionsForRole(user.role),
             });
@@ -99,6 +103,9 @@ export class AuthController {
                 pharmacyName,
             });
 
+            const pharmacyDisplayName = await this.authService.getPharmacyName(
+                user.pharmacyId,
+            );
             const session = await this.authService.issueSession(user);
             setAuthCookies(res, session.accessToken, session.refreshToken);
             res.status(201).json({
@@ -106,6 +113,7 @@ export class AuthController {
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
+                pharmacyName: pharmacyDisplayName,
                 role: user.role,
                 permissions: permissionsForRole(user.role),
             });
@@ -138,11 +146,15 @@ export class AuthController {
                 throw new ApiError("Unauthorized Request", "Unauthorized", 401);
             }
             const user = await this.authService.getCurrentUser(userId);
+            const pharmacyName = await this.authService.getPharmacyName(
+                user.pharmacyId,
+            );
             res.status(200).json({
                 id: user.id,
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
+                pharmacyName,
                 role: user.role,
                 permissions: permissionsForRole(user.role),
             });

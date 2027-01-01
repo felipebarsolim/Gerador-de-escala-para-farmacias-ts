@@ -36,6 +36,13 @@ export class KnexPharmacyRepository implements PharmacyRepository {
         return pharmacy;
     }
 
+    async findById(id: number): Promise<IPharmacy | null> {
+        const pharmacy = await connection<PharmacyRow>(this.tableName)
+            .where({ id })
+            .first();
+        return pharmacy ? this.toDomain(pharmacy) : null;
+    }
+
     async findByInviteCodeHash(hash: string): Promise<IPharmacy | null> {
         const pharmacy = await connection(this.tableName)
             .where({ invite_code_hash: hash })
