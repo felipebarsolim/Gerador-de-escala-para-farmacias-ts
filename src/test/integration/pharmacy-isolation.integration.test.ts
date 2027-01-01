@@ -105,6 +105,7 @@ test("isolates every entity route by pharmacy", async () => {
         cookie: `auth_token=${signAuthToken({
             userId: 2,
             pharmacyId: pharmacyB.id,
+            role: "owner",
         })}`,
     };
     const employeeId = String(Date.now());

@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 import type { FieldError } from "./hooks/useServiceSchedule";
+import type { AuthUser } from "../auth/types";
 
 export interface ScheduledTask {
     id: number;
@@ -38,4 +39,8 @@ export interface ServiceScheduleFormController {
     onStartDayChange(day: number): void;
     onFinalDayChange(day: number): void;
     onSubmit(event: FormEvent<HTMLFormElement>): void | Promise<void>;
+}
+
+export interface ServiceSchedulePageProps {
+    user: AuthUser;
 }

@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { CustomerTrafficForm } from "./components/CustomerTrafficForm";
 import { useCustomerTraffic } from "./hooks/useCustomerTraffic";
-import type { CustomerTraffic as CustomerTrafficRecord } from "./types";
+import type {
+    CustomerTrafficPageProps,
+    CustomerTraffic as CustomerTrafficRecord,
+} from "./types";
+import { can } from "../../shared/permissions";
 
 interface HourlyAverage {
     hour: number;
@@ -39,7 +43,7 @@ function formatAverage(average: number): string {
     return Number.isInteger(average) ? String(average) : average.toFixed(1);
 }
 
-export function CustomerTrafficPage() {
+export function CustomerTrafficPage({ user }: CustomerTrafficPageProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const controller = useCustomerTraffic(() => setIsModalOpen(false));
     const { customerTraffic, loadState } = controller;
@@ -54,13 +58,15 @@ export function CustomerTrafficPage() {
             <h2 className="mb-5 pr-14 text-base font-bold">
                 Tráfego de clientes
             </h2>
-            <button
-                aria-label="Adicionar tráfego de clientes"
-                onClick={() => setIsModalOpen(true)}
-                className="absolute right-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-2xl text-white shadow"
-            >
-                <span className="-translate-y-px">+</span>
-            </button>
+            {can(user, "traffic:create") && (
+                <button
+                    aria-label="Adicionar tráfego de clientes"
+                    onClick={() => setIsModalOpen(true)}
+                    className="absolute right-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-2xl text-white shadow"
+                >
+                    <span className="-translate-y-px">+</span>
+                </button>
+            )}
             {isModalOpen && (
                 <CustomerTrafficForm
                     controller={controller}

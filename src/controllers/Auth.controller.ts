@@ -7,10 +7,8 @@ import {
     readCookie,
     setAuthCookies,
 } from "../utils/cookies.js";
-import type {
-    IUser,
-    UserRole,
-} from "../repositories/UserRepository.js";
+import type { IUser, UserRole } from "../repositories/UserRepository.js";
+import { permissionsForRole } from "../utils/permissions.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -65,6 +63,8 @@ export class AuthController {
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
+                role: user.role,
+                permissions: permissionsForRole(user.role),
             });
         } catch (err) {
             next(err);
@@ -105,8 +105,9 @@ export class AuthController {
                 id: user.id,
                 name: user.name,
                 email: user.email,
-                role: user.role,
                 pharmacyId: user.pharmacyId,
+                role: user.role,
+                permissions: permissionsForRole(user.role),
             });
         } catch (err) {
             next(err);
@@ -142,6 +143,8 @@ export class AuthController {
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
+                role: user.role,
+                permissions: permissionsForRole(user.role),
             });
         } catch (err) {
             next(err);

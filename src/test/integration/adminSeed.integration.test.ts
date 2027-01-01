@@ -30,7 +30,7 @@ test("runs the admin seed through Knex and does not create duplicates", async ()
             .where({ email: adminEmail });
         assert.equal(users.length, 1);
         assert.equal(users[0]?.name, "ADMIN");
-        assert.equal(users[0]?.role, "admin");
+        assert.equal(users[0]?.role, "owner");
         assert.equal(users[0]?.status, "active");
 
         const pharmacies = await connection("pharmacies").select("id", "name");

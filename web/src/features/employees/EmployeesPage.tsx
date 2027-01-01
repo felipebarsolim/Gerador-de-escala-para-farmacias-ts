@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import { createEmployeeSchema } from "./employeeSchema";
 import { api } from "../../shared/api";
 import { Modal } from "../../shared/Modal";
+import { can } from "../../shared/permissions";
+import type { AuthUser } from "../auth/types";
 
 interface Employee {
     id: string;
     name: string;
     role: string;
+}
+
+interface EmployeesPageProps {
+    user: AuthUser;
 }
 
 type LoadState = "loading" | "ready" | "error";
@@ -24,7 +30,7 @@ function getRoleStyle(role: string) {
     };
 }
 
-export function EmployeesPage() {
+export function EmployeesPage({ user }: EmployeesPageProps) {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [loadState, setLoadState] = useState<LoadState>("loading");
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -102,13 +108,15 @@ export function EmployeesPage() {
     return (
         <section>
             <h2 className="pr-14 text-base font-bold">Funcionários</h2>
-            <button
-                aria-label="Criar Funcionário"
-                onClick={() => setIsModalOpen(true)}
-                className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
-            >
-                <span className="-translate-y-px">+</span>
-            </button>
+            {can(user, "employee:create") && (
+                <button
+                    aria-label="Criar Funcionário"
+                    onClick={() => setIsModalOpen(true)}
+                    className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
+                >
+                    <span className="-translate-y-px">+</span>
+                </button>
+            )}
             {loadState === "loading" && <p>Carregando...</p>}
             {loadState === "error" && <p>Erro ao carregar funcionários</p>}
             {loadState === "ready" && employees.length === 0 && (
@@ -191,13 +199,15 @@ export function EmployeesPage() {
                         {formError && (
                             <p className="text-sm text-danger">{formError}</p>
                         )}
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
-                        >
-                            {saving ? "Salvando..." : "Cadastrar"}
-                        </button>
+                        {can(user, "employee:create") && (
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
+                            >
+                                {saving ? "Salvando..." : "Cadastrar"}
+                            </button>
+                        )}
                     </form>
                 </Modal>
             )}

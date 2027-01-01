@@ -71,6 +71,7 @@ export class AuthService {
             accessToken: signAuthToken({
                 userId: user.id,
                 pharmacyId: user.pharmacyId,
+                role: user.role,
             }),
             refreshToken,
         };

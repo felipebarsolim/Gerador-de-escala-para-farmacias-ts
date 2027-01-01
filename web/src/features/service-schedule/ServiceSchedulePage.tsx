@@ -2,8 +2,10 @@ import { useState } from "react";
 import { ServiceScheduleList } from "./components/ServiceScheduleList";
 import { useServiceSchedule } from "./hooks/useServiceSchedule";
 import { ServiceScheduleForm } from "./components/ServiceScheduleForm";
+import { can } from "../../shared/permissions";
+import type { ServiceSchedulePageProps } from "./types";
 
-export function ServiceSchedulePage() {
+export function ServiceSchedulePage({ user }: ServiceSchedulePageProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const controller = useServiceSchedule(() => setIsModalOpen(false));
 
@@ -12,13 +14,15 @@ export function ServiceSchedulePage() {
             <h2 className="pr-14 text-base font-bold mb-5">
                 Escala de serviços
             </h2>
-            <button
-                aria-label="Criar Agenda de trabalho"
-                onClick={() => setIsModalOpen(true)}
-                className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
-            >
-                <span className="-translate-y-px">+</span>
-            </button>
+            {can(user, "schedule:create") && (
+                <button
+                    aria-label="Criar Agenda de trabalho"
+                    onClick={() => setIsModalOpen(true)}
+                    className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
+                >
+                    <span className="-translate-y-px">+</span>
+                </button>
+            )}
             {isModalOpen && (
                 <ServiceScheduleForm
                     controller={controller}

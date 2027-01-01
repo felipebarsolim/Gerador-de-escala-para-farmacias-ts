@@ -3,6 +3,7 @@ import type {
     CustomerTrafficFormField,
     CustomerTrafficValidationErrors,
 } from "./customerTrafficSchema";
+import type { AuthUser } from "../auth/types";
 
 export interface CustomerTraffic {
     id: number;
@@ -32,4 +33,8 @@ export interface CustomerTrafficFormController {
     onAddEntry(): number;
     onDeleteEntry(entryId: number): void;
     onSubmit(event: FormEvent<HTMLFormElement>): void | Promise<void>;
+}
+
+export interface CustomerTrafficPageProps {
+    user: AuthUser;
 }

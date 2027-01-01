@@ -69,7 +69,7 @@ export function MainShell({ user, onLogout }: MainShellProps) {
 
             <main className="px-4 pb-24">
                 <section className="relative rounded-card border border-border bg-surface p-4 mt-3 shadow-sm">
-                    <ActivePage />
+                    <ActivePage user={user} />
                 </section>
             </main>
         </div>

@@ -3,4 +3,6 @@ export interface AuthUser {
     name: string;
     email: string;
     pharmacyId: number;
+    role: "owner" | "editor" | "viewer";
+    permissions: string[];
 }

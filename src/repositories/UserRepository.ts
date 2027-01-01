@@ -34,3 +34,46 @@ export interface UserRepository {
         role: UserRole,
     ): Promise<IUser | null>;
 }
+
+export const PERMISSIONS = {
+    owner: [
+        "employee:read",
+        "employee:create",
+        "employee:update",
+        "employee:delete",
+        "task:read",
+        "task:create",
+        "task:update",
+        "task:delete",
+        "traffic:read",
+        "traffic:create",
+        "traffic:update",
+        "traffic:delete",
+        "schedule:read",
+        "schedule:create",
+        "schedule:delete",
+        "pharmacy:invite",
+        "pharmacy:approve",
+        "pharmacy:list-pending",
+    ],
+    editor: [
+        "employee:read",
+        "employee:create",
+        "employee:update",
+        "employee:delete",
+        "task:read",
+        "task:create",
+        "task:update",
+        "task:delete",
+        "traffic:read",
+        "traffic:create",
+        "traffic:update",
+        "traffic:delete",
+        "schedule:read",
+        "schedule:create",
+        "schedule:delete",
+    ],
+    viewer: ["employee:read", "task:read", "traffic:read", "schedule:read"],
+} as const satisfies Record<UserRole, readonly string[]>;
+
+export type Permission = (typeof PERMISSIONS)[UserRole][number];

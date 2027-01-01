@@ -47,6 +47,22 @@ before(async () => {
     baseUrl = `http://127.0.0.1:${address.port}`;
 });
 
+async function getJson(
+    path: string,
+    extraHeaders: Record<string, string> = {},
+) {
+    const response = await fetch(`${baseUrl}${path}`, {
+        method: "GET",
+        headers: { ...extraHeaders },
+    });
+
+    return {
+        status: response.status,
+        body: await response.json(),
+        headers: response.headers,
+    };
+}
+
 async function postJson(
     path: string,
     body: unknown,
@@ -83,6 +99,22 @@ async function patchJson(
     return {
         status: response.status,
         body: await response.json(),
+        headers: response.headers,
+    };
+}
+
+async function deleteJson(
+    path: string,
+    extraHeaders: Record<string, string> = {},
+) {
+    const response = await fetch(`${baseUrl}${path}`, {
+        method: "DELETE",
+        headers: { "content-type": "application/json", ...extraHeaders },
+    });
+
+    return {
+        status: response.status,
+        body: JSON.stringify(response.json()),
         headers: response.headers,
     };
 }
@@ -137,6 +169,114 @@ async function joinWithInvite(inviteCode: string) {
     return { email, password, result };
 }
 
+async function acceptsNewUserByOwner(role: string) {
+    interface UserReview {
+        id: number;
+        name: string;
+        email: string;
+        pharmacyId: number;
+        role: string;
+        status: string;
+    }
+
+    const owner = await createOwner();
+    const inviteCode = await generateInviteCode(owner.accessCookie);
+    const credencials = await joinWithInvite(inviteCode);
+    const response = await getJson("/api/auth/pending-users", {
+        cookie: owner.accessCookie,
+    });
+    const user = response.body[0] as UserReview;
+    await patchJson(
+        `/api/auth/pending-users/:${user.id}`,
+        { userId: user.id, decision: "approve", role },
+        { cookie: owner.accessCookie },
+    );
+    return credencials;
+}
+
+test("viewer can only read, not create or delete", async () => {
+    const viewer = await acceptsNewUserByOwner("viewer");
+    const { body, headers } = await postJson("/api/auth/login", {
+        email: viewer.email,
+        password: viewer.password,
+    });
+
+    const accessCookie = await cookieFrom(headers, "auth_token");
+    const userViewer = {
+        id: body.id,
+        name: body.name,
+        email: body.email,
+        pharmacyId: body.pharmacyId,
+        role: body.role,
+        permissions: body.permissions,
+        accessCookie,
+    };
+
+    const reademployees = await getJson("/api/employees", {
+        cookie: userViewer.accessCookie,
+    });
+    assert.equal(reademployees.status, 200);
+
+    const createEmployees = await postJson(
+        "/api/employees",
+        {},
+        {
+            cookie: userViewer.accessCookie,
+        },
+    );
+    assert.equal(createEmployees.status, 403);
+
+    const deleteTask = await deleteJson("/api/tasks/:1", {
+        cookie: userViewer.accessCookie,
+    });
+
+    assert.equal(deleteTask.status, 403);
+});
+
+test("editor can create, but not generate an invite code or list pending users", async () => {
+    const editor = await acceptsNewUserByOwner("editor");
+
+    const { body, headers } = await postJson("/api/auth/login", {
+        email: editor.email,
+        password: editor.password,
+    });
+
+    const accessCookie = await cookieFrom(headers, "auth_token");
+
+    const userEditor = {
+        id: body.id,
+        name: body.name,
+        email: body.email,
+        pharmacyId: body.pharmacyId,
+        role: body.role,
+        permissions: body.permissions,
+        accessCookie,
+    };
+
+    const createEmployees = await postJson(
+        "/api/employees",
+        { id: "99999", name: "test", role: "attendant" },
+        { cookie: userEditor.accessCookie },
+    );
+
+    assert.equal(createEmployees.status, 201);
+
+    const inviteCode = await postJson(
+        "/api/auth/generate-invite-code",
+        {},
+        {
+            cookie: userEditor.accessCookie,
+        },
+    );
+    assert.equal(inviteCode.status, 403);
+
+    const pendingUsers = await getJson("/api/auth/pending-users", {
+        cookie: userEditor.accessCookie,
+    });
+
+    assert.equal(pendingUsers.status, 403);
+});
+
 test("logs in with valid credentials without returning the password hash", async () => {
     const result = await postJson("/api/auth/login", {
         email: adminEmail.toUpperCase(),
@@ -161,6 +301,8 @@ test("logs in with valid credentials without returning the password hash", async
         name: result.body.name,
         email: result.body.email,
         pharmacyId: result.body.pharmacyId,
+        role: result.body.role,
+        permissions: result.body.permissions,
     });
 
     const refreshed = await postJson(
