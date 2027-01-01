@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import type { AuthUser } from "../auth/types";
 
 export interface TimeSlot {
     id: number;
@@ -77,4 +78,8 @@ export interface WeeklyScheduleFormController {
     onAddEmployee(dayId: number): void;
     onDeleteEmployee(dayId: number, employeeFieldId: number): void;
     onSubmit(event: FormEvent<HTMLFormElement>): void | Promise<void>;
+}
+
+export interface WeeklyScheduleProps {
+    user: AuthUser;
 }

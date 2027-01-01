@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { api, apiWithoutResponse } from "../../shared/api";
 import { createTaskSchema, TASK_CATEGORIES } from "./taskSchema";
 import { Modal } from "../../shared/Modal";
+import { can } from "../../shared/permissions";
+import type { AuthUser } from "../auth/types";
 
 interface Task {
     id: number;
@@ -16,6 +18,10 @@ interface Task {
 interface Employee {
     id: string;
     role: string;
+}
+
+interface TaskPageProps {
+    user: AuthUser;
 }
 
 const URGENCY_BG: Record<string, string> = {
@@ -34,7 +40,7 @@ type FieldError = Partial<
     >
 >;
 
-export function TasksPage() {
+export function TasksPage({ user }: TaskPageProps) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loadState, setLoadState] = useState<LoadState>("loading");
     const [availableRoles, setAvailableRoles] = useState<string[]>([]);
@@ -59,10 +65,7 @@ export function TasksPage() {
     const pointerOrigin = useRef<{ x: number; y: number } | null>(null);
 
     const roleOptions = [
-        ...new Set([
-            ...availableRoles,
-            ...(editingTask?.requiredRole ?? []),
-        ]),
+        ...new Set([...availableRoles, ...(editingTask?.requiredRole ?? [])]),
     ].sort((first, second) => first.localeCompare(second));
 
     function cancelLongPress() {
@@ -79,8 +82,7 @@ export function TasksPage() {
     ) {
         if (
             (event.pointerType === "mouse" && event.button !== 0) ||
-            (event.target instanceof Element &&
-                event.target.closest("button"))
+            (event.target instanceof Element && event.target.closest("button"))
         ) {
             return;
         }
@@ -199,13 +201,12 @@ export function TasksPage() {
         if (editingTask) {
             const changes: Record<string, unknown> = {};
             if (name.trim() !== editingTask.name) changes.name = name;
-            if (
-                expectedDuration.trim() !== editingTask.expectedDuration
-            ) {
+            if (expectedDuration.trim() !== editingTask.expectedDuration) {
                 changes.expectedDuration = expectedDuration;
             }
             if (category !== editingTask.category) changes.category = category;
-            if (urgency.trim() !== editingTask.urgency) changes.urgency = urgency;
+            if (urgency.trim() !== editingTask.urgency)
+                changes.urgency = urgency;
 
             const currentRoles = new Set(
                 requiredRole.map((role) => role.trim()),
@@ -309,7 +310,9 @@ export function TasksPage() {
             );
             setTaskToDelete(null);
         } catch {
-            setActionError("Não foi possível excluir a tarefa. Tente novamente.");
+            setActionError(
+                "Não foi possível excluir a tarefa. Tente novamente.",
+            );
         } finally {
             setDeletingTaskId(null);
         }
@@ -318,13 +321,15 @@ export function TasksPage() {
     return (
         <section>
             <h2 className="pr-14 text-base font-bold mb-5 mt-5">Tarefas</h2>
-            <button
-                aria-label="Criar Tarefa"
-                onClick={openCreateModal}
-                className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
-            >
-                <span className="-translate-y-px">+</span>
-            </button>
+            {can(user, "task:create") && (
+                <button
+                    aria-label="Criar Tarefa"
+                    onClick={openCreateModal}
+                    className="absolute flex text-2xl right-4 top-4 h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow"
+                >
+                    <span className="-translate-y-px">+</span>
+                </button>
+            )}
             {actionError && (
                 <p className="mb-3 text-sm text-danger" role="alert">
                     {actionError}
@@ -350,21 +355,23 @@ export function TasksPage() {
                             onContextMenu={(event) => event.preventDefault()}
                             className={`relative touch-pan-y select-none rounded-card p-4 shadow-sm ${URGENCY_BG[task.urgency] ?? "bg-surface"}`}
                         >
-                            <button
-                                type="button"
-                                aria-label={`Mais opções para ${task.name}`}
-                                aria-expanded={openMenuTaskId === task.id}
-                                onClick={() =>
-                                    setOpenMenuTaskId((currentTaskId) =>
-                                        currentTaskId === task.id
-                                            ? null
-                                            : task.id,
-                                    )
-                                }
-                                className="absolute right-2 top-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-lg font-bold text-text hover:bg-black/5"
-                            >
-                                ⋮
-                            </button>
+                            {can(user, "task:update") && (
+                                <button
+                                    type="button"
+                                    aria-label={`Mais opções para ${task.name}`}
+                                    aria-expanded={openMenuTaskId === task.id}
+                                    onClick={() =>
+                                        setOpenMenuTaskId((currentTaskId) =>
+                                            currentTaskId === task.id
+                                                ? null
+                                                : task.id,
+                                        )
+                                    }
+                                    className="absolute right-2 top-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-lg font-bold text-text hover:bg-black/5"
+                                >
+                                    ⋮
+                                </button>
+                            )}
                             <p className="text-xs font-semibold text-muted">
                                 {task.expectedDuration}h
                             </p>
@@ -547,22 +554,24 @@ export function TasksPage() {
                         {formError && (
                             <p className="text-sm text-danger">{formError}</p>
                         )}
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
-                        >
-                            {saving
-                                ? "Salvando..."
-                                : editingTask
-                                  ? "Salvar alterações"
-                                  : "Criar"}
-                        </button>
+                        {can(user, "task:create") && (
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
+                            >
+                                {saving
+                                    ? "Salvando..."
+                                    : editingTask
+                                      ? "Salvar alterações"
+                                      : "Criar"}
+                            </button>
+                        )}
                     </form>
                 </Modal>
             )}
 
-            {taskToDelete && (
+            {can(user, "task:delete") && taskToDelete && (
                 <Modal
                     title="Excluir tarefa"
                     onClose={() => {

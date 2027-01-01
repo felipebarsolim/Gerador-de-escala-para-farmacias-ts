@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../shared/api";
 import { createLoginSchema } from "./loginSchema";
 import type { AuthUser } from "./types";
+import { SignupPage } from "./SignUpPage";
 
 interface LoginPageProps {
     onLogin: (user: AuthUser) => void;
@@ -16,6 +17,17 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
     const [fieldErrors, setFieldErrors] = useState<FieldError>({});
     const [formError, setFormError] = useState<string | null>(null);
+
+    const [mode, setMode] = useState<"login" | "signUp">("login");
+
+    if (mode === "signUp") {
+        return (
+            <SignupPage
+                onSignup={onLogin}
+                onBackToLogin={() => setMode("login")}
+            />
+        );
+    }
 
     async function handleSubmit(event: React.FormEvent) {
         event.preventDefault();
@@ -90,6 +102,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     >
                         {saving ? "Entrando..." : "Entrar"}
                     </button>
+                    <label className="flex mt-1 text-sm text-muted">
+                        É novo por aqui?
+                        <button
+                            className="text-primary px-2 cursor-pointer"
+                            onClick={() => setMode("signUp")}
+                        >
+                            Criar conta
+                        </button>
+                    </label>
                 </form>
             </div>
         </section>

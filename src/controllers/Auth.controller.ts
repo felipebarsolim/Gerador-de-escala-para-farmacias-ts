@@ -7,6 +7,23 @@ import {
     readCookie,
     setAuthCookies,
 } from "../utils/cookies.js";
+import type { IUser, UserRole } from "../repositories/UserRepository.js";
+import { permissionsForRole } from "../utils/permissions.js";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function toPublicUser(user: IUser) {
+    return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        pharmacyId: user.pharmacyId,
+        role: user.role,
+        status: user.status,
+    };
+}
 
 export class AuthController {
     constructor(private readonly authService: AuthService) {}
@@ -46,6 +63,51 @@ export class AuthController {
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
+                role: user.role,
+                permissions: permissionsForRole(user.role),
+            });
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async signUpWithoutInviteCode(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const { name, email, password, pharmacyName } = req.body ?? {};
+
+            if (
+                typeof name !== "string" ||
+                typeof email !== "string" ||
+                typeof password !== "string" ||
+                typeof pharmacyName !== "string"
+            ) {
+                throw new ApiError(
+                    "Name, email, password and pharmacyName are required",
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            const user = await this.authService.signUpWithoutdInviteCode({
+                name,
+                email,
+                password,
+                pharmacyName,
+            });
+
+            const session = await this.authService.issueSession(user);
+            setAuthCookies(res, session.accessToken, session.refreshToken);
+            res.status(201).json({
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                pharmacyId: user.pharmacyId,
+                role: user.role,
+                permissions: permissionsForRole(user.role),
             });
         } catch (err) {
             next(err);
@@ -81,6 +143,8 @@ export class AuthController {
                 name: user.name,
                 email: user.email,
                 pharmacyId: user.pharmacyId,
+                role: user.role,
+                permissions: permissionsForRole(user.role),
             });
         } catch (err) {
             next(err);
@@ -96,6 +160,136 @@ export class AuthController {
             await this.authService.logout(readCookie(req, "refresh_token"));
             clearAuthCookies(res);
             res.status(200).json({ ok: true });
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async generateInviteCode(req: Request, res: Response, next: NextFunction) {
+        try {
+            const pharmacyId = (req as AuthenticatedRequest).auth?.pharmacyId;
+            if (typeof pharmacyId !== "number") {
+                throw new ApiError("Unauthorized Request", "Unauthorized", 401);
+            }
+            const code =
+                await this.authService.generatePharmacyInviteCode(pharmacyId);
+            res.status(200).json({ inviteCode: code });
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async join(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { name, email, password, inviteCode } = req.body ?? {};
+            if (
+                typeof name !== "string" ||
+                typeof email !== "string" ||
+                typeof password !== "string" ||
+                typeof inviteCode !== "string"
+            ) {
+                throw new ApiError(
+                    "Name, email, password and inviteCode are required",
+                    "ValidationError",
+                    400,
+                );
+            }
+            await this.authService.joinPharmacy({
+                name,
+                email,
+                password,
+                inviteCode,
+            });
+            res.status(201).json({ status: "pending" });
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async listPendingUsers(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const pharmacyId = (req as AuthenticatedRequest).auth?.pharmacyId;
+            if (typeof pharmacyId !== "number") {
+                throw new ApiError("Unauthorized Request", "Unauthorized", 401);
+            }
+
+            const pendingUsers =
+                await this.authService.listPendingUsers(pharmacyId);
+
+            res.status(200).json(pendingUsers.map(toPublicUser));
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async reviewPendingUser(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        try {
+            const pharmacyId = (req as AuthenticatedRequest).auth?.pharmacyId;
+            if (typeof pharmacyId !== "number") {
+                throw new ApiError("Unauthorized Request", "Unauthorized", 401);
+            }
+
+            const body: unknown = req.body ?? {};
+            if (!isRecord(body)) {
+                throw new ApiError(
+                    "Request body must be an object",
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            const { userId, decision, role } = body;
+
+            if (
+                typeof userId !== "number" ||
+                !Number.isSafeInteger(userId) ||
+                userId <= 0
+            ) {
+                throw new ApiError(
+                    "User ID must be a positive integer",
+                    "ValidationError",
+                    400,
+                );
+            }
+            if (decision !== "approve" && decision !== "reject") {
+                throw new ApiError(
+                    "decision must be approve or reject",
+                    "ValidationError",
+                    400,
+                );
+            }
+
+            let targetRole: UserRole = "viewer";
+            if (role !== undefined) {
+                if (
+                    role !== "owner" &&
+                    role !== "editor" &&
+                    role !== "viewer"
+                ) {
+                    throw new ApiError(
+                        "role must be owner, editor or viewer",
+                        "ValidationError",
+                        400,
+                    );
+                }
+                targetRole = role;
+            }
+
+            const updated = await this.authService.reviewPendingUser(
+                pharmacyId,
+                userId,
+                decision,
+                targetRole,
+            );
+            res.status(200).json(toPublicUser(updated));
         } catch (err) {
             next(err);
         }

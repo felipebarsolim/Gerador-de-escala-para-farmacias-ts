@@ -5,6 +5,8 @@ import { KnexEmployeeRepository } from "../databases/better-sqlite/repositories/
 import { KnexCustomertrafficRepository } from "../databases/better-sqlite/repositories/customerTraffic.repository.js";
 import { KnexTaskRepository } from "../databases/better-sqlite/repositories/task.repository.js";
 import { ServiceScheduleController } from "../controllers/ServiceSchedule.controller.js";
+import { requireAuth } from "../middlewares/requireAuth.js";
+import { requirePermission } from "../middlewares/requirePermission.js";
 
 const serviceScheduleRouter = Router();
 
@@ -23,23 +25,36 @@ const serviceScheduleController = new ServiceScheduleController(
     serviceScheduleService,
 );
 
-serviceScheduleRouter.get("/service-schedule", (req, res, next) =>
+serviceScheduleRouter.get("/service-schedule", requireAuth, (req, res, next) =>
     serviceScheduleController.getAllData(req, res, next),
 );
-serviceScheduleRouter.get("/service-schedule/day/:day", (req, res, next) =>
-    serviceScheduleController.getByDate(req, res, next),
+serviceScheduleRouter.get(
+    "/service-schedule/day/:day",
+    requireAuth,
+    (req, res, next) => serviceScheduleController.getByDate(req, res, next),
 );
-serviceScheduleRouter.get("/service-schedule/:id", (req, res, next) =>
-    serviceScheduleController.getById(req, res, next),
+serviceScheduleRouter.get(
+    "/service-schedule/:id",
+    requireAuth,
+    (req, res, next) => serviceScheduleController.getById(req, res, next),
 );
-serviceScheduleRouter.post("/service-schedule", (req, res, next) =>
-    serviceScheduleController.create(req, res, next),
+serviceScheduleRouter.post(
+    "/service-schedule",
+    requireAuth,
+    requirePermission("schedule:create"),
+    (req, res, next) => serviceScheduleController.create(req, res, next),
 );
-serviceScheduleRouter.delete("/service-schedule/:id", (req, res, next) =>
-    serviceScheduleController.delete(req, res, next),
+serviceScheduleRouter.delete(
+    "/service-schedule/:id",
+    requireAuth,
+    requirePermission("schedule:delete"),
+    (req, res, next) => serviceScheduleController.delete(req, res, next),
 );
-serviceScheduleRouter.delete("/service-schedule/day/:day", (req, res, next) =>
-    serviceScheduleController.deleteByDay(req, res, next),
+serviceScheduleRouter.delete(
+    "/service-schedule/day/:day",
+    requireAuth,
+    requirePermission("schedule:delete"),
+    (req, res, next) => serviceScheduleController.deleteByDay(req, res, next),
 );
 
 export default serviceScheduleRouter;

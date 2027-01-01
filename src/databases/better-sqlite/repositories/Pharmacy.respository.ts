@@ -16,8 +16,8 @@ export class KnexPharmacyRepository implements PharmacyRepository {
         return new Pharmacy(row.id, row.name);
     }
 
-    async create(name: string): Promise<IPharmacy> {
-        const [newPharmacy] = await connection(this.tableName)
+    async create(name: string, transaction = connection): Promise<IPharmacy> {
+        const [newPharmacy] = await transaction(this.tableName)
             .insert({
                 name,
             })
@@ -34,5 +34,18 @@ export class KnexPharmacyRepository implements PharmacyRepository {
 
         if (!pharmacy) return null;
         return pharmacy;
+    }
+
+    async findByInviteCodeHash(hash: string): Promise<IPharmacy | null> {
+        const pharmacy = await connection(this.tableName)
+            .where({ invite_code_hash: hash })
+            .first();
+        return pharmacy ? this.toDomain(pharmacy) : null;
+    }
+
+    async setInviteCodeHash(pharmacyId: number, hash: string): Promise<void> {
+        await connection(this.tableName)
+            .where({ id: pharmacyId })
+            .update({ invite_code_hash: hash });
     }
 }

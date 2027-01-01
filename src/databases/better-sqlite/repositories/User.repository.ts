@@ -1,5 +1,10 @@
 import { User } from "../../../entities/User.js";
-import { IUser, UserRepository } from "../../../repositories/UserRepository.js";
+import {
+    IUser,
+    UserRepository,
+    UserRole,
+    UserStatus,
+} from "../../../repositories/UserRepository.js";
 import connection from "../connection.js";
 
 interface UserRow {
@@ -8,6 +13,8 @@ interface UserRow {
     email: string;
     password_hash: string;
     pharmacy_id: number;
+    role: UserRole;
+    status: UserStatus;
 }
 
 export class KnexUserRepository implements UserRepository {
@@ -19,6 +26,8 @@ export class KnexUserRepository implements UserRepository {
             row.email,
             row.password_hash,
             row.pharmacy_id,
+            row.role,
+            row.status,
         );
     }
 
@@ -27,13 +36,18 @@ export class KnexUserRepository implements UserRepository {
         email: string,
         passwordHash: string,
         pharmacyId: number,
+        role: UserRole,
+        status: UserStatus,
+        transaction = connection,
     ): Promise<IUser> {
-        const [newUser] = await connection(this.tableName)
+        const [newUser] = await transaction(this.tableName)
             .insert({
                 name,
                 email,
                 password_hash: passwordHash,
                 pharmacy_id: pharmacyId,
+                role,
+                status,
             })
             .returning("*");
         return this.toDomain(newUser);
@@ -51,5 +65,25 @@ export class KnexUserRepository implements UserRepository {
             .where({ id })
             .first();
         return user ? this.toDomain(user) : null;
+    }
+
+    async findPendingByPharmacy(pharmacyId: number): Promise<IUser[]> {
+        const rows = await connection<UserRow>(this.tableName)
+            .where({ pharmacy_id: pharmacyId, status: "pending" })
+            .orderBy("id", "asc");
+        return rows.map((row) => this.toDomain(row));
+    }
+
+    async updateStatus(
+        userId: number,
+        pharmacyId: number,
+        status: UserStatus,
+        role: UserRole,
+    ): Promise<IUser | null> {
+        const [updated] = await connection(this.tableName)
+            .where({ id: userId, pharmacy_id: pharmacyId })
+            .update({ status, role })
+            .returning("*");
+        return updated ? this.toDomain(updated) : null;
     }
 }
