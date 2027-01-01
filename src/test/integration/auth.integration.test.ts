@@ -286,6 +286,7 @@ test("logs in with valid credentials without returning the password hash", async
     assert.equal(result.status, 200);
     assert.equal(result.body.email, adminEmail);
     assert.equal(result.body.name, "ADMIN");
+    assert.equal(result.body.pharmacyName, pharmacyName);
     assert.equal("passwordHash" in result.body, false);
     assert.equal("password_hash" in result.body, false);
 
@@ -301,6 +302,7 @@ test("logs in with valid credentials without returning the password hash", async
         name: result.body.name,
         email: result.body.email,
         pharmacyId: result.body.pharmacyId,
+        pharmacyName: result.body.pharmacyName,
         role: result.body.role,
         permissions: result.body.permissions,
     });

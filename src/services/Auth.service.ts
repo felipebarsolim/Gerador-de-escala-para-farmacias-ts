@@ -60,6 +60,14 @@ export class AuthService {
         return user;
     }
 
+    async getPharmacyName(pharmacyId: number): Promise<string> {
+        const pharmacy = await this.pharmacyRepository.findById(pharmacyId);
+        if (!pharmacy) {
+            throw new ApiError("Pharmacy not found", "NotFound", 404);
+        }
+        return pharmacy.name;
+    }
+
     async issueSession(user: User): Promise<Session> {
         const refreshToken = generateRefreshToken();
         await this.refreshTokenRepository.create(
