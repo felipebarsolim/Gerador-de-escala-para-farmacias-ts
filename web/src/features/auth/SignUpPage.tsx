@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../../shared/api";
-import { createSignUpSchema } from "./signUpSchema";
+import { signUpSchema } from "./signUpSchema";
 import type { AuthUser } from "./types";
 
 interface SignupPageProps {
@@ -33,7 +33,7 @@ export function SignupPage({ onSignup, onBackToLogin }: SignupPageProps) {
         event.preventDefault();
         setFormError(null);
 
-        const result = createSignUpSchema.safeParse(
+        const result = signUpSchema.safeParse(
             mode === "create"
                 ? { mode, name, email, password, pharmacyName }
                 : { mode, name, email, password, inviteCode },
@@ -57,14 +57,13 @@ export function SignupPage({ onSignup, onBackToLogin }: SignupPageProps) {
                 });
                 onSignup(user);
             } else {
-                const { ...payload } = result.data;
                 await api<{ status: "pending" }>("/api/auth/join", {
                     method: "POST",
                     body: JSON.stringify({
-                        pharmacyName: payload.pharmacyName,
-                        name: payload.name,
-                        email: payload.email,
-                        password: payload.password,
+                        name: result.data.name,
+                        email: result.data.email,
+                        password: result.data.password,
+                        inviteCode: result.data.inviteCode,
                     }),
                 });
                 setPendingApproval(true);
@@ -83,6 +82,10 @@ export function SignupPage({ onSignup, onBackToLogin }: SignupPageProps) {
             } else if (err instanceof Error && err.message === "403") {
                 setFormError(
                     "Seu acesso ainda aguarda aprovação do responsável pela farmácia",
+                );
+            } else {
+                setFormError(
+                    "Não foi possível enviar o cadastro. Tente novamente.",
                 );
             }
         } finally {
@@ -240,6 +243,7 @@ export function SignupPage({ onSignup, onBackToLogin }: SignupPageProps) {
                         )}
                         <button
                             type="submit"
+                            disabled={saving}
                             className="min-h-11 cursor-pointer rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
                         >
                             {saving
