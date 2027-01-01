@@ -47,9 +47,9 @@ Frontend: feature folders in web/src/features/<entity>/ + shared/ + app/
   cookie (`refresh_token`, path `/api/auth`), stored hashed with SHA-256 in
   the database, rotated on every use, with all sessions revoked if an
   already-revoked token is reused.
-- **Public routes:** `POST /api/auth/signup`, `POST /api/auth/login`,
-  `POST /api/auth/refresh`, `POST /api/auth/logout`, and `GET /health`. All
-  other routes require a session.
+- **Public routes:** `POST /api/auth/signup`, `POST /api/auth/join`,
+  `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`,
+  and `GET /health`. All other routes require a session.
 
 ## Getting started — backend
 
@@ -184,6 +184,32 @@ Success `201`:
 | `400` | Required field is missing or not a string | `{ "status": "Error", "type": "ValidationError", "message": "Name, email, password and pharmacyName are required" }` | Send all four fields as strings. |
 | `400` | Name or pharmacy name is empty, email is invalid, or password is shorter than 8 characters | `{ "status": "Error", "type": "ValidationError", "message": "Invalid email" }` | Provide a name, pharmacy name, valid email, and password with at least 8 characters. |
 | `409` | Email is already registered | `{ "status": "Error", "type": "Conflict", "message": "Email already registered" }` | Use a different email or log in. |
+
+#### `POST /api/auth/join` — public
+
+Joins the pharmacy associated with an invite code. The new user starts with
+the `viewer` role and `pending` status.
+
+Request:
+
+```json
+{
+  "name": "João Silva",
+  "email": "joao@farmacia.com",
+  "password": "uma-senha-segura",
+  "inviteCode": "codigo-de-convite"
+}
+```
+
+Success `201`:
+
+```json
+{ "status": "pending" }
+```
+
+An invalid invite code returns `400`; an already registered email returns
+`409`. A pending user cannot log in until the pharmacy owner approves the
+account.
 
 #### `POST /api/auth/login` — public (rate-limited)
 

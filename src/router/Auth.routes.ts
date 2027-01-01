@@ -21,11 +21,15 @@ const authService = new AuthService(
     authRepository,
     refreshTokenRepository,
     signUpRepository,
+    pharmacyRepository,
 );
 const authController = new AuthController(authService);
 
-authRoutes.post("/auth/signup", (req, res, next) =>
+authRoutes.post("/auth/signup", loginRateLimit, (req, res, next) =>
     authController.signUpWithoutInviteCode(req, res, next),
+);
+authRoutes.post("/auth/join", loginRateLimit, (req, res, next) =>
+    authController.join(req, res, next),
 );
 authRoutes.post("/auth/login", loginRateLimit, (req, res, next) =>
     authController.login(req, res, next),
@@ -38,6 +42,15 @@ authRoutes.post("/auth/logout", (req, res, next) =>
 );
 authRoutes.get("/auth/me", requireAuth, (req, res, next) =>
     authController.me(req, res, next),
+);
+authRoutes.get("/auth/pending-users", requireAuth, (req, res, next) =>
+    authController.listPendingUsers(req, res, next),
+);
+authRoutes.patch("/auth/pending-users/:id", requireAuth, (req, res, next) =>
+    authController.reviewPendingUser(req, res, next),
+);
+authRoutes.post("/auth/generate-invite-code", requireAuth, (req, res, next) =>
+    authController.generateInviteCode(req, res, next),
 );
 
 export default authRoutes;

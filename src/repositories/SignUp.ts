@@ -1,5 +1,5 @@
 import type { User } from "../entities/User.js";
-import type { UserStatus } from "./UserRepository.js";
+import type { UserRole, UserStatus } from "./UserRepository.js";
 
 export interface SignUp {
     name: string;
@@ -10,7 +10,7 @@ export interface SignUp {
 
 export interface CreateSignInDto extends SignUp {
     pharmacyInvite?: string;
-    role: string;
+    role: UserRole;
     status: UserStatus;
 }
 

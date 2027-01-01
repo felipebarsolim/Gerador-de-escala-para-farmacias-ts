@@ -1,10 +1,16 @@
 import { User } from "../entities/User.js";
+import { PharmacyRepository } from "../repositories/PharmacyRepository.js";
 import type { RefreshTokenRepository } from "../repositories/RefreshTokenRepository.js";
 import type { SignInRepository, SignUp } from "../repositories/SignUp.js";
-import type { IUser, UserRepository } from "../repositories/UserRepository.js";
+import type {
+    IUser,
+    UserRepository,
+    UserRole,
+} from "../repositories/UserRepository.js";
 import { ApiError } from "../utils/APIerror.js";
+import { generateInviteCode, hashInviteCode } from "../utils/inviteCode.js";
 import { signAuthToken } from "../utils/jwt.js";
-import { verifyPassword } from "../utils/password.js";
+import { hashPassword, verifyPassword } from "../utils/password.js";
 import {
     generateRefreshToken,
     hashRefreshToken,
@@ -23,6 +29,7 @@ export class AuthService {
         private readonly userRepository: UserRepository,
         private readonly refreshTokenRepository: RefreshTokenRepository,
         private readonly signUpRepository: SignInRepository,
+        private readonly pharmacyRepository: PharmacyRepository,
     ) {}
 
     async login(email: string, password: string): Promise<User> {
@@ -34,6 +41,13 @@ export class AuthService {
         );
         if (!ok || user === null) {
             throw new ApiError("Invalid credentials", "Unauthorized", 401);
+        }
+        if (user.status === "pending") {
+            throw new ApiError("Account pending approval", "Forbidden", 403);
+        }
+
+        if (user.status === "rejected") {
+            throw new ApiError("Accout rejected", "Forbidden", 403);
         }
         return user;
     }
@@ -60,6 +74,88 @@ export class AuthService {
             }),
             refreshToken,
         };
+    }
+
+    async generatePharmacyInviteCode(pharmacyId: number): Promise<string> {
+        const code = generateInviteCode();
+        await this.pharmacyRepository.setInviteCodeHash(
+            pharmacyId,
+            hashInviteCode(code),
+        );
+        return code;
+    }
+
+    async joinPharmacy(dto: {
+        name: string;
+        email: string;
+        password: string;
+        inviteCode: string;
+    }): Promise<User> {
+        const name = dto.name.trim();
+        const email = dto.email.trim().toLowerCase();
+
+        if (!name) {
+            throw new ApiError("Name is required", "ValidationError", 400);
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            throw new ApiError("Invalid email", "ValidationError", 400);
+        }
+        if (dto.password.length < 8) {
+            throw new ApiError(
+                "Password must have at least 8 characters",
+                "ValidationError",
+                400,
+            );
+        }
+
+        const pharmacy = await this.pharmacyRepository.findByInviteCodeHash(
+            hashInviteCode(dto.inviteCode),
+        );
+        if (!pharmacy) {
+            throw new ApiError("Invalid invite code", "ValidationError", 400);
+        }
+        const existing = await this.userRepository.findByEmail(email);
+        if (existing) {
+            throw new ApiError("Email already registered", "Conflict", 409);
+        }
+
+        const passwordHash = await hashPassword(dto.password);
+        const user = await this.userRepository.create(
+            name,
+            email,
+            passwordHash,
+            pharmacy.id,
+            "viewer",
+            "pending",
+        );
+
+        if (!user) {
+            throw new ApiError("Could not create user", "ValidationError", 400);
+        }
+
+        return user as User;
+    }
+
+    async listPendingUsers(pharmacyId: number): Promise<IUser[]> {
+        return this.userRepository.findPendingByPharmacy(pharmacyId);
+    }
+
+    async reviewPendingUser(
+        pharmacyId: number,
+        userId: number,
+        decision: "approve" | "reject",
+        role: UserRole = "viewer",
+    ): Promise<IUser> {
+        const updated = await this.userRepository.updateStatus(
+            userId,
+            pharmacyId,
+            decision === "approve" ? "active" : "rejected",
+            role,
+        );
+        if (!updated) {
+            throw new ApiError("Pending user not found", "NotFound", 404);
+        }
+        return updated;
     }
 
     async signUpWithoutdInviteCode(dto: SignUp): Promise<User> {

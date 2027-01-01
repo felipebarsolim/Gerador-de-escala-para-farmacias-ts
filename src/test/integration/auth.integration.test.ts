@@ -67,12 +67,74 @@ async function postJson(
     };
 }
 
+async function patchJson(
+    path: string,
+    body: unknown,
+    extraHeaders: Record<string, string> = {},
+) {
+    const response = await fetch(`${baseUrl}${path}`, {
+        method: "PATCH",
+        headers: {
+            "content-type": "application/json",
+            ...extraHeaders,
+        },
+        body: JSON.stringify(body),
+    });
+    return {
+        status: response.status,
+        body: await response.json(),
+        headers: response.headers,
+    };
+}
+
 async function cookieFrom(headers: Headers, name: string): Promise<string> {
     const setCookies = headers
         .getSetCookie()
         .find((c) => c.startsWith(`${name}=`));
     assert.ok(setCookies, `set-cookie ${name} empty`);
     return setCookies.split(";")[0]!;
+}
+
+async function createOwner() {
+    const email = `owner-${randomUUID()}@example.test`;
+    const password = `Owner-${randomUUID()}`;
+    const result = await postJson("/api/auth/signup", {
+        name: "Pharmacy Owner",
+        email,
+        password,
+        pharmacyName: `Owner Pharmacy ${randomUUID()}`,
+    });
+    assert.equal(result.status, 201);
+
+    return {
+        email,
+        password,
+        pharmacyId: result.body.pharmacyId as number,
+        accessCookie: await cookieFrom(result.headers, "auth_token"),
+    };
+}
+
+async function generateInviteCode(accessCookie: string): Promise<string> {
+    const result = await postJson(
+        "/api/auth/generate-invite-code",
+        {},
+        { cookie: accessCookie },
+    );
+    assert.equal(result.status, 200);
+    assert.equal(typeof result.body.inviteCode, "string");
+    return result.body.inviteCode;
+}
+
+async function joinWithInvite(inviteCode: string) {
+    const email = `supervisor-${randomUUID()}@example.test`;
+    const password = `Supervisor-${randomUUID()}`;
+    const result = await postJson("/api/auth/join", {
+        name: "New Supervisor",
+        email,
+        password,
+        inviteCode,
+    });
+    return { email, password, result };
 }
 
 test("logs in with valid credentials without returning the password hash", async () => {
@@ -169,6 +231,122 @@ test("signs up an owner and starts an authenticated session", async () => {
     const login = await postJson("/api/auth/login", { email, password });
     assert.equal(login.status, 200);
     assert.equal(login.body.email, email);
+});
+
+test("joins with an owner invite, stays pending, then logs in as an approved editor", async () => {
+    const owner = await createOwner();
+    const inviteCode = await generateInviteCode(owner.accessCookie);
+    const joined = await joinWithInvite(inviteCode);
+
+    assert.equal(joined.result.status, 201);
+    assert.deepEqual(joined.result.body, { status: "pending" });
+
+    const pendingUser = await connection("users")
+        .select("id", "role", "status", "pharmacy_id")
+        .where({ email: joined.email })
+        .first();
+    assert.ok(pendingUser);
+    assert.equal(pendingUser.role, "viewer");
+    assert.equal(pendingUser.status, "pending");
+    assert.equal(pendingUser.pharmacy_id, owner.pharmacyId);
+
+    const pendingLogin = await postJson("/api/auth/login", {
+        email: joined.email,
+        password: joined.password,
+    });
+    assert.equal(pendingLogin.status, 403);
+
+    const approval = await patchJson(
+        `/api/auth/pending-users/${pendingUser.id}`,
+        {
+            userId: pendingUser.id,
+            decision: "approve",
+            role: "editor",
+        },
+        { cookie: owner.accessCookie },
+    );
+    assert.equal(approval.status, 200);
+    assert.equal(approval.body.role, "editor");
+    assert.equal(approval.body.status, "active");
+    assert.equal("passwordHash" in approval.body, false);
+    assert.equal("password_hash" in approval.body, false);
+
+    const approvedUser = await connection("users")
+        .select("role", "status")
+        .where({ email: joined.email })
+        .first();
+    assert.equal(approvedUser?.role, "editor");
+    assert.equal(approvedUser?.status, "active");
+
+    const approvedLogin = await postJson("/api/auth/login", {
+        email: joined.email,
+        password: joined.password,
+    });
+    assert.equal(approvedLogin.status, 200);
+});
+
+test("rejects an incorrect invite without creating a user", async () => {
+    const owner = await createOwner();
+    const inviteCode = await generateInviteCode(owner.accessCookie);
+    const joined = await joinWithInvite(`${inviteCode}-wrong`);
+
+    assert.equal(joined.result.status, 400);
+    assert.equal(joined.result.body.message, "Invalid invite code");
+
+    const user = await connection("users")
+        .select("id")
+        .where({ email: joined.email })
+        .first();
+    assert.equal(user, undefined);
+});
+
+test("does not allow an owner to approve a pending user from another pharmacy", async () => {
+    const firstOwner = await createOwner();
+    const secondOwner = await createOwner();
+    const inviteCode = await generateInviteCode(firstOwner.accessCookie);
+    const joined = await joinWithInvite(inviteCode);
+    assert.equal(joined.result.status, 201);
+
+    const pendingUser = await connection("users")
+        .select("id", "role", "status")
+        .where({ email: joined.email })
+        .first();
+    assert.ok(pendingUser);
+
+    const approval = await patchJson(
+        `/api/auth/pending-users/${pendingUser.id}`,
+        {
+            userId: pendingUser.id,
+            decision: "approve",
+            role: "editor",
+        },
+        { cookie: secondOwner.accessCookie },
+    );
+    assert.equal(approval.status, 404);
+
+    const unchangedUser = await connection("users")
+        .select("role", "status")
+        .where({ email: joined.email })
+        .first();
+    assert.equal(unchangedUser?.role, "viewer");
+    assert.equal(unchangedUser?.status, "pending");
+});
+
+test("regenerating an invite invalidates the previous code", async () => {
+    const owner = await createOwner();
+    const oldInviteCode = await generateInviteCode(owner.accessCookie);
+    const currentInviteCode = await generateInviteCode(owner.accessCookie);
+    assert.notEqual(currentInviteCode, oldInviteCode);
+
+    const oldCodeJoin = await joinWithInvite(oldInviteCode);
+    assert.equal(oldCodeJoin.result.status, 400);
+    const oldCodeUser = await connection("users")
+        .where({ email: oldCodeJoin.email })
+        .first();
+    assert.equal(oldCodeUser, undefined);
+
+    const currentCodeJoin = await joinWithInvite(currentInviteCode);
+    assert.equal(currentCodeJoin.result.status, 201);
 });
 
 test("rejects invalid login credentials", async () => {

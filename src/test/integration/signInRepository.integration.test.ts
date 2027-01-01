@@ -28,7 +28,7 @@ test("creates a pharmacy and active user in one transaction", async () => {
         email,
         password: randomUUID(),
         pharmacyName: firstPharmacyName,
-        role: "admin",
+        role: "owner" as const,
         status: "active" as const,
     };
 
@@ -43,7 +43,7 @@ test("creates a pharmacy and active user in one transaction", async () => {
         repository.create({
             ...data,
             pharmacyName: rollbackPharmacyName,
-            role: "member",
+            role: "editor",
         }),
     );
 

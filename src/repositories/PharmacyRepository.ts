@@ -8,4 +8,6 @@ export interface IPharmacy {
 export interface PharmacyRepository {
     create(name: string, transaction?: Knex.Transaction): Promise<IPharmacy>;
     findFirst(): Promise<IPharmacy | null>;
+    findByInviteCodeHash(hash: string): Promise<IPharmacy | null>;
+    setInviteCodeHash(pharmacyId: number, hash: string): Promise<void>;
 }
