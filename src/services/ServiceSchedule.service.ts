@@ -167,6 +167,14 @@ export class ServiceScheduleService {
                     );
                     if (!task) continue;
 
+                    const employeeExit = employee.getExitHour(day);
+
+                    if (!employeeExit) continue;
+
+                    const taskExpectedDuration = Number(task.expectedDuration);
+
+                    if (employeeExit < taskExpectedDuration + hour) continue;
+
                     dailySchedule.service.push({
                         id: task.id,
                         employeeId: employee.id,

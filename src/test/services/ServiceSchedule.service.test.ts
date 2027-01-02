@@ -78,6 +78,25 @@ function createService(
 }
 
 describe("ServiceScheduleService", () => {
+    it("not assign a task if employee exits before current hour + expected", async () => {
+        const employees = ["1", "2", "3"].map(
+            (id) =>
+                new Employee(id, `Employee ${id}`, "attendant", [
+                    { day: 1, entry: 7, exit: 11 },
+                ]),
+        );
+        const tasks = [
+            new Task(1, "Task one", "5", ["attendant"], "execução", 5),
+        ];
+
+        const { service, savedSchedules, repositoryPharmacyIds } =
+            createService(employees, tasks, [new CustomerTraffic(1, 1, 8, 31)]);
+
+        await service.create(7, 1, 1);
+        assert.deepEqual(repositoryPharmacyIds, [7, 7, 7, 7]);
+
+        assert.deepEqual(savedSchedules[0]?.[0]?.service, []);
+    });
     it("releases employees after task duration and skips peak hours", async () => {
         const employees = ["1", "2", "3", "4"].map(
             (id) =>
@@ -154,7 +173,7 @@ describe("ServiceScheduleService", () => {
         const employees = ["1", "2", "3", "4", "5"].map(
             (id) =>
                 new Employee(id, `Employee ${id}`, "attendant", [
-                    { day: 1, entry: 7, exit: 11 },
+                    { day: 1, entry: 7, exit: 13 },
                 ]),
         );
         const tasks = [1, 2, 3, 4, 5].map(
@@ -176,16 +195,16 @@ describe("ServiceScheduleService", () => {
     it("does not consume an assignment slot when the first employee is unqualified", async () => {
         const employees = [
             new Employee("incompatible", "Incompatible", "cashier", [
-                { day: 1, entry: 7, exit: 11 },
+                { day: 1, entry: 7, exit: 13 },
             ]),
             new Employee("qualified", "Qualified", "attendant", [
-                { day: 1, entry: 7, exit: 11 },
+                { day: 1, entry: 7, exit: 13 },
             ]),
             new Employee("other-1", "Other 1", "cashier", [
-                { day: 1, entry: 7, exit: 11 },
+                { day: 1, entry: 7, exit: 13 },
             ]),
             new Employee("other-2", "Other 2", "cashier", [
-                { day: 1, entry: 7, exit: 11 },
+                { day: 1, entry: 7, exit: 13 },
             ]),
         ];
         const tasks = [

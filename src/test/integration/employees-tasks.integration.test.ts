@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, beforeEach, test } from "node:test";
 import type { Server } from "node:http";
 import { authHeaders } from "../helpers/auth.js";
 
@@ -15,10 +15,6 @@ let baseUrl: string;
 
 before(async () => {
     await connection.migrate.latest();
-    await connection("pharmacies")
-        .insert({ id: 1, name: "Integration Test Pharmacy" })
-        .onConflict("id")
-        .ignore();
     const testServer = app.listen(0);
     server = testServer;
     await new Promise<void>((resolve, reject) => {
@@ -33,6 +29,38 @@ before(async () => {
     baseUrl = `http://127.0.0.1:${address.port}`;
 });
 
+beforeEach(async () => {
+    await connection.transaction(async (trx) => {
+        await trx("tasks").delete();
+        await trx("employees").delete();
+        await trx("pharmacies").delete();
+        await trx("pharmacies").insert({
+            id: 1,
+            name: "Integration Test Pharmacy",
+        });
+    });
+});
+
+async function postJson(
+    path: string,
+    body: unknown,
+    extraHeaders: Record<string, string> = {},
+) {
+    const response = await fetch(`${baseUrl}${path}`, {
+        method: "POST",
+        headers: {
+            "content-type": "application/json",
+            ...extraHeaders,
+        },
+        body: JSON.stringify(body),
+    });
+    return {
+        status: response.status,
+        body: await response.json(),
+        headers: response.headers,
+    };
+}
+
 async function patchJson(path: string, body: unknown) {
     const response = await fetch(`${baseUrl}${path}`, {
         method: "PATCH",
@@ -44,6 +72,30 @@ async function patchJson(path: string, body: unknown) {
     });
     return { status: response.status, body: await response.json() };
 }
+
+test("create two employees with same id returns 409 conflict", async () => {
+    const accessCookie = authHeaders();
+    const employee1 = await postJson(
+        "/api/employees",
+        {
+            id: "9999",
+            name: "teste",
+            role: "teste",
+        },
+        { cookie: accessCookie.cookie },
+    );
+    assert.equal(employee1.status, 201);
+    const employee2 = await postJson(
+        "/api/employees",
+        {
+            id: "9999",
+            name: "teste",
+            role: "teste",
+        },
+        { cookie: accessCookie.cookie },
+    );
+    assert.equal(employee2.status, 409);
+});
 
 test("serves API requests and returns not found for unknown routes", async () => {
     const response = await fetch(`${baseUrl}/api/not-a-route`, {
