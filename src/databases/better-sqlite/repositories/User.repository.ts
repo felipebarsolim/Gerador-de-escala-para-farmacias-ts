@@ -81,7 +81,7 @@ export class KnexUserRepository implements UserRepository {
         role: UserRole,
     ): Promise<IUser | null> {
         const [updated] = await connection(this.tableName)
-            .where({ id: userId, pharmacy_id: pharmacyId })
+            .where({ id: userId, pharmacy_id: pharmacyId, status: "pending" })
             .update({ status, role })
             .returning("*");
         return updated ? this.toDomain(updated) : null;

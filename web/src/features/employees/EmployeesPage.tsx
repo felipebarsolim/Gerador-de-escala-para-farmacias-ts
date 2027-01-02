@@ -96,10 +96,16 @@ export function EmployeesPage({ user }: EmployeesPageProps) {
             setRole("");
             setIsModalOpen(false);
             await loadEmployees();
-        } catch {
-            setFormError(
-                "Não foi possível cadastrar funcionário. Verifique os dados",
-            );
+        } catch (err) {
+            if (err instanceof Error && err.message === "409") {
+                setFormError(
+                    "Já existe um funcionário com esse número de matrícula na rede. Escolha outro número",
+                );
+            } else {
+                setFormError(
+                    "Não foi possível cadastrar funcionário. Verifique os dados",
+                );
+            }
         } finally {
             setSaving(false);
         }

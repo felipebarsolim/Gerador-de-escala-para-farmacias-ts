@@ -50,7 +50,7 @@ export function MainShell({ user, onLogout }: MainShellProps) {
     const ActivePage = ENTITIES.find((entity) => entity.id === active)?.Page;
 
     useEffect(() => {
-        if (!canReviewPending) return;
+        if (!canReviewPending || active === "pending-users") return;
 
         let cancelled = false;
         async function checkPendingApprovals() {
@@ -63,7 +63,7 @@ export function MainShell({ user, onLogout }: MainShellProps) {
                     setPendingApprovalCheckError(false);
                 }
             } catch {
-                if (!cancelled) setPendingApprovalCheckError(true);
+                if (!cancelled) setPendingApprovalCheckError(false);
             }
         }
 
@@ -78,7 +78,7 @@ export function MainShell({ user, onLogout }: MainShellProps) {
             window.clearInterval(interval);
             window.removeEventListener("focus", checkPendingApprovals);
         };
-    }, [canReviewPending]);
+    }, [active, canReviewPending]);
 
     return (
         <div className="min-h-screen bg-background text-text font-sans">
@@ -155,7 +155,9 @@ export function MainShell({ user, onLogout }: MainShellProps) {
             <main className="flex flex-col gap-10 px-4 pb-24">
                 <section className="relative rounded-card border border-border bg-surface p-4 mt-3 shadow-sm">
                     {active === "pending-users" ? (
-                        <PendingUsersPage />
+                        <PendingUsersPage
+                            onPendingChange={setHasPendingApprovals}
+                        />
                     ) : (
                         ActivePage && <ActivePage user={user} />
                     )}

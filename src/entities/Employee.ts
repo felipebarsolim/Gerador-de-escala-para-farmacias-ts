@@ -22,6 +22,8 @@ export interface IEmployee {
      * @param requiredRoles
      */
     canPerformRole(requiredRoles: string[]): boolean;
+
+    getExitHour(day: number): number | null;
 }
 
 export class Employee implements IEmployee {
@@ -53,5 +55,15 @@ export class Employee implements IEmployee {
 
     canPerformRole(requiredRoles: string[]): boolean {
         return requiredRoles.includes(this.role) || this.role === "manager";
+    }
+
+    getExitHour(day: number): number | null {
+        let exit;
+        for (const dayOfWeek of this.weeklySchedule) {
+            if (dayOfWeek.day === day) exit = dayOfWeek.exit;
+        }
+
+        if (!exit) return null;
+        return exit;
     }
 }

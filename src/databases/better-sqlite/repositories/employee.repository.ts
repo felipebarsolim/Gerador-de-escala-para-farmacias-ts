@@ -5,6 +5,7 @@ import type {
 } from "../../../repositories/EmployeeRepository.js";
 import { Employee, type IDailySchedule } from "../../../entities/Employee.js";
 import connection from "../connection.js";
+import { ApiError } from "../../../utils/APIerror.js";
 
 interface EmployeeRow {
     id: string;
@@ -69,16 +70,33 @@ export class KnexEmployeeRepository implements EmployeeRepository {
         pharmacyId: number,
         data: CreateEmployeeDTO,
     ): Promise<Employee> {
-        await connection(this.tableName).insert({
-            id: data.id,
-            name: data.name,
-            role: data.role,
-            weekly_schedule: JSON.stringify([]),
-            is_working: false,
-            pharmacy_id: pharmacyId,
-        });
+        return await connection.transaction(async (trx) => {
+            const existingId = await trx(this.tableName)
+                .where({ id: data.id })
+                .first();
 
-        return new Employee(data.id, data.name, data.role);
+            if (existingId)
+                throw new ApiError("This Id already exists", "conflict", 409);
+
+            const [employee] = await trx<EmployeeRow>(this.tableName)
+                .insert({
+                    id: data.id,
+                    name: data.name,
+                    role: data.role,
+                    weekly_schedule: JSON.stringify([]),
+                    is_working: false,
+                    pharmacy_id: pharmacyId,
+                })
+                .returning("*");
+
+            if (!employee)
+                throw new ApiError(
+                    "Error in create employee",
+                    "SQLiteError",
+                    500,
+                );
+            return this.toDomain(employee);
+        });
     }
 
     async delete(pharmacyId: number, id: string): Promise<number> {

@@ -146,6 +146,15 @@ export class AuthController {
                 throw new ApiError("Unauthorized Request", "Unauthorized", 401);
             }
             const user = await this.authService.getCurrentUser(userId);
+
+            if (user.status !== "active") {
+                throw new ApiError(
+                    "You do not have permission to do this",
+                    "Forbidden",
+                    403,
+                );
+            }
+
             const pharmacyName = await this.authService.getPharmacyName(
                 user.pharmacyId,
             );

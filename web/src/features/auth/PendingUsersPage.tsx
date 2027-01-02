@@ -4,7 +4,13 @@ import type { PendingUser } from "./types";
 
 type Role = "editor" | "viewer";
 
-export function PendingUsersPage() {
+interface PendingUsersPageProps {
+    onPendingChange: (hasPending: boolean) => void;
+}
+
+export function PendingUsersPage({
+    onPendingChange,
+}: PendingUsersPageProps) {
     const [pending, setPending] = useState<PendingUser[]>([]);
     const [roles, setRoles] = useState<Record<number, Role>>({});
     const [loading, setLoading] = useState(true);
@@ -16,7 +22,10 @@ export function PendingUsersPage() {
         let cancelled = false;
         api<PendingUser[]>("/api/auth/pending-users")
             .then((users) => {
-                if (!cancelled) setPending(users);
+                if (!cancelled) {
+                    setPending(users);
+                    onPendingChange(users.length > 0);
+                }
             })
             .catch(() => {
                 if (!cancelled)
@@ -28,7 +37,7 @@ export function PendingUsersPage() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [onPendingChange]);
 
     async function review(user: PendingUser, decision: "approve" | "reject") {
         setActingId(user.id);
@@ -42,9 +51,9 @@ export function PendingUsersPage() {
                     role: roles[user.id] ?? "viewer",
                 }),
             });
-            setPending((current) =>
-                current.filter((item) => item.id !== user.id),
-            );
+            const remaining = pending.filter((item) => item.id !== user.id);
+            setPending(remaining);
+            onPendingChange(remaining.length > 0);
         } catch {
             setError("Não foi possível concluir. Tente de novo.");
         } finally {
@@ -139,7 +148,7 @@ export function PendingUsersPage() {
                                 <div className="grid grid-cols-2 gap-2">
                                     <button
                                         type="button"
-                                        disabled={actingId === user.id}
+                                        disabled={actingId !== null}
                                         onClick={() => review(user, "reject")}
                                         className="min-h-11 rounded-lg border border-border px-3 text-sm font-semibold disabled:opacity-50"
                                     >
@@ -147,7 +156,7 @@ export function PendingUsersPage() {
                                     </button>
                                     <button
                                         type="button"
-                                        disabled={actingId === user.id}
+                                        disabled={actingId !== null}
                                         onClick={() => review(user, "approve")}
                                         className="min-h-11 rounded-lg bg-primary px-3 text-sm font-semibold text-white disabled:opacity-50"
                                     >

@@ -221,6 +221,7 @@ export class AuthService {
         const record = await this.refreshTokenRepository.findByHash(
             hashRefreshToken(refreshToken),
         );
+
         if (!record) {
             throw new ApiError("Unauthorized Request", "Unauthorized", 401);
         }
@@ -238,6 +239,18 @@ export class AuthService {
 
         if (!user) {
             throw new ApiError("Unauthorized request", "Unauthorized", 401);
+        }
+
+        if (user.status !== "active") {
+            await this.refreshTokenRepository.revokeAllForUser(
+                record.userId,
+                new Date(),
+            );
+            throw new ApiError(
+                "You do not have permission to do this",
+                "Forbidden",
+                403,
+            );
         }
         await this.refreshTokenRepository.revoke(record.id, new Date());
         return this.issueSession(user);
